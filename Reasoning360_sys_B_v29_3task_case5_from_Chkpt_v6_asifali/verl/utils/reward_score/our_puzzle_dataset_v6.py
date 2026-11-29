@@ -47,10 +47,7 @@ logger = logging.getLogger(__name__)
 
 
 #pid_to_puzzle_dic_file = '/export/home/asifali/HF_cache/ZebraLogic/pid_to_puzzle_dic.json'
-#pid_to_puzzle_dic_file = os.environ.get("PUZZLE_DIC_PATH", "/Users/asif/Desktop/Codes_QCRI/HF_cache/ZebraLogic/pid_to_puzzle_dic.json")
-
-#pid_to_puzzle_dic_file = '/export/alt-insight/HF_cache/ZebraLogic/pid_to_puzzle_dic.json'
-pid_to_puzzle_dic_file = os.environ.get("PUZZLE_DIC_PATH", "/export/alt-insight/HF_cache/ZebraLogic/pid_to_puzzle_dic.json")
+pid_to_puzzle_dic_file = os.environ.get("PUZZLE_DIC_PATH", "/Users/asif/Desktop/Codes_QCRI/HF_cache/ZebraLogic/pid_to_puzzle_dic.json")
 
 with open(pid_to_puzzle_dic_file, "r", encoding="utf-8") as f:
     pid_to_puzzle_dic = json.load(f)   # this is a dict (if JSON root is an object)
@@ -59,8 +56,8 @@ with open(pid_to_puzzle_dic_file, "r", encoding="utf-8") as f:
 
 def parse_answer_tag(solution_str: str) -> Optional[str]:
     """Extract content from <answer>...</answer> tags."""
-    answer_pattern = r'<answer\b[^>]*>(.*?)</answer\s*>'
-    match = re.search(answer_pattern, solution_str, re.DOTALL | re.IGNORECASE)
+    answer_pattern = r'<answer>([\s\S]*?)</answer>'
+    match = re.search(answer_pattern, solution_str, re.DOTALL)
     if match:
         return match.group(1).strip()
     return None
@@ -554,20 +551,74 @@ def curriculum_with_z3(
     return float(reward)
 
 
-def extract_reasoning_and_solution(solution_str: str):
-    """Task 1 scores only the first closed answer in the generated response."""
-    content = parse_answer_tag(solution_str)
-    if content is None:
-        return None, None, None, None, None, "parsing_failed"
-    try:
-        parsed = json.loads(content)
-    except (TypeError, ValueError):
-        parsed = None
-    if not isinstance(parsed, dict):
-        return None, None, None, None, None, "answer_tag_json_error"
-    return (parsed.get("syntactic_clues"), parsed.get("reasoning"), parsed.get("solution"),
-            parsed.get("attribute_values"), parsed.get("n_houses"), "success_answer_tag")
+def _try_parse_first_json_obj(text: str) -> Optional[Dict[str, Any]]:
+    """
+    Try parsing JSON object from text.
+    - fast path: json.loads(text)
+    - fallback: brute scan for the first valid {...} object
+    """
+    if not text:
+        return None
 
+    try:
+        obj = json.loads(text)
+        return obj if isinstance(obj, dict) else None
+    except Exception:
+        pass
+
+    starts = [m.start() for m in re.finditer(r'\{', text)]
+    for st in starts:
+        for ed in range(len(text), st, -1):
+            if text[ed - 1] != '}':
+                continue
+            chunk = text[st:ed]
+            try:
+                obj = json.loads(chunk)
+                if isinstance(obj, dict):
+                    return obj
+            except Exception:
+                continue
+    return None
+
+
+def find_last_answer_block(text: str) -> Optional[str]:
+    """
+    Returns the *last* <answer>...</answer> block found in `text`,
+    or None if no block exists.
+
+    - Case-insensitive tags: <answer> or <ANSWER>
+    - Allows attributes in the opening tag: <answer id="x">
+    - Dot matches newlines so multi-line blocks work
+    """
+    pattern = re.compile(
+        r"<answer\b[^>]*>.*?</answer\s*>",
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+
+    matches = list(pattern.finditer(text))
+    if not matches:
+        return None
+
+    return matches[-1].group(0)
+
+
+def extract_reasoning_and_solution(solution_str: str):
+    """
+    Extract both reasoning and solution.
+    Returns (reasoning, solution, status)
+    """
+    answer_content = find_last_answer_block(solution_str)
+    if answer_content:
+        parsed = _try_parse_first_json_obj(answer_content)
+        if parsed is not None:
+            return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution", None), parsed.get("attribute_values", None), parsed.get("n_houses", None), "success_answer_tag"
+        return None, None, None, None, None, "answer_tag_json_error"
+
+    parsed = _try_parse_first_json_obj(solution_str)
+    if parsed is not None:
+        return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution", None), parsed.get("attribute_values", None), parsed.get("n_houses", None), "success_direct_json"
+
+    return None, None, None, None, None, "parsing_failed"
 
 def normalize_ground_truth(ground_truth: dict) -> dict:
     """
@@ -787,7 +838,7 @@ def compute_score(
             if os.environ.get("DEBUG_CODE", "0").lower() in ("1", "true", "yes"):
                 log_case("non_boxed_answer", solution_str, ground_truth, logger)
 
-        if parse_status == "success_answer_tag":
+        if parse_status == "success_direct_json" or parse_status == "success_answer_json":
             parsing_reward = 1.0
         # meta selection
         meta_used = meta
@@ -1302,13 +1353,13 @@ if __name__ == "__main__":
     add_test(
         "Correct partial answer: seven of nine cells",
         partial,
-        (7 / 9, 1, 1, 7 / 9, 1),
+        (7 / 9, 1, 1, 7 / 9, 1 + 7 / 9),
     )
 
     add_test(
         "Correct complete answer",
         complete,
-        (1, 1, 1, 1, 1),
+        (1, 1, 1, 1, 2),
     )
 
     prediction = deepcopy(partial)
@@ -1316,7 +1367,7 @@ if __name__ == "__main__":
     add_test(
         "Correct additional cell compatible with reasoning",
         prediction,
-        (8 / 9, 1, 1, 8 / 9, 1),
+        (8 / 9, 1, 1, 8 / 9, 1 + 8 / 9),
     )
 
     prediction = deepcopy(partial)
@@ -1324,7 +1375,7 @@ if __name__ == "__main__":
     add_test(
         "Correct full table with incomplete but compatible reasoning",
         prediction,
-        (1, 1, 1, 1, 1),
+        (1, 1, 1, 1, 2),
     )
 
     # The recorded reasoning does not fix yellow or white.
@@ -1336,7 +1387,7 @@ if __name__ == "__main__":
     add_test(
         "Accuracy fails; consistency passes",
         prediction,
-        (7 / 9, 0, 1, 1, -1),
+        (7 / 9, 0, 1, 1, 0),
     )
 
     # Complete reasoning explicitly fixes white in house three.
@@ -1346,7 +1397,7 @@ if __name__ == "__main__":
     add_test(
         "Both gates fail",
         prediction,
-        (7 / 9, 0, 0, 1, -1),
+        (7 / 9, 0, 0, 1, 0),
     )
 
     prediction = deepcopy(complete)
@@ -1358,14 +1409,14 @@ if __name__ == "__main__":
     add_test(
         "Accuracy passes; contradictory reasoning fails consistency",
         prediction,
-        (1, 1, 0, 1, -1),
+        (1, 1, 0, 1, 0),
     )
 
     prediction = deepcopy(partial)
     for row in prediction["solution"]["rows"]:
         row[1:] = ["?", "?", "?"]
     add_test(
-        "All cells unknown: reasoning SAT and pa_reward zero",
+        "All cells unknown: reasoning SAT but reward zero",
         prediction,
         (0, 0, 1, 0, 0),
     )
@@ -1377,7 +1428,7 @@ if __name__ == "__main__":
     add_test(
         "One correct populated cell",
         prediction,
-        (1 / 9, 1, 1, 1 / 9, 1),
+        (1 / 9, 1, 1, 1 / 9, 1 + 1 / 9),
     )
 
     # Three populated cells, two correct.
@@ -1391,7 +1442,7 @@ if __name__ == "__main__":
     add_test(
         "Partial accuracy uses all nine cells as denominator",
         prediction,
-        (2 / 9, 0, 1, 3 / 9, -3 / 9),
+        (2 / 9, 0, 1, 3 / 9, 0),
     )
 
     # Header-normalization regression test.
@@ -1400,7 +1451,7 @@ if __name__ == "__main__":
     add_test(
         "Whitespace in attribute header",
         prediction,
-        (1, 1, 1, 1, 1),
+        (1, 1, 1, 1, 2),
     )
 
     metric_keys = [

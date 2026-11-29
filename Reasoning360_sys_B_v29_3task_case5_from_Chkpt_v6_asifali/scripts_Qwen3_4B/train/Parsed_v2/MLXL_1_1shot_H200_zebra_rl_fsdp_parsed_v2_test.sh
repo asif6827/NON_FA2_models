@@ -6,8 +6,8 @@
 #SBATCH --gres gpu:1 #number of gpus needed, default is 1
 #SBATCH -c 40  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
-#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_v29_3task_case5_from_Chkpt_v4_asifali/all_logs/%j-%x.out
-#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_v29_3task_case5_from_Chkpt_v4_asifali/all_logs/%j-%x.err
+#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_v29_3task_case5_from_Chkpt_v6_asifali/all_logs/%j-%x.out
+#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_v29_3task_case5_from_Chkpt_v6_asifali/all_logs/%j-%x.err
 #SBATCH -A H200_Collaborator
 #SBATCH -q H200_Collaborator_qos
 #SBATCH --mail-user=asif6827@gmail.com
@@ -89,7 +89,7 @@ ACC_W=$ACC_W, Z3_W=$Z3_W, EPOCH_SWITCH=$SWITCH_EPOCH SYSTEM_NAME=$SYSTEM_NAME EV
 
 # ===============================================================
 #SYSTEM_NAME="Reasoning360_sys_B_v2"
-export PYTHONPATH="/export/home/asifali/NON_FA2_models/Reasoning360_sys_B_v29_3task_case5_from_Chkpt_v4_asifali:${PYTHONPATH:-}"
+export PYTHONPATH="/export/home/asifali/NON_FA2_models/Reasoning360_sys_B_v29_3task_case5_from_Chkpt_v6_asifali:${PYTHONPATH:-}"
 echo "Python Path = ${PYTHONPATH}"
 
 
@@ -151,7 +151,7 @@ export SWITCH_EPOCH=${SWITCH_EPOCH}
 
 # =================== Model ===================
 MODEL_NAME=spring_global_step_84
-cd "/export/home/asifali/NON_FA2_models/Reasoning360_sys_B_v29_3task_case5_from_Chkpt_v4_asifali" || exit 1
+cd "/export/home/asifali/NON_FA2_models/Reasoning360_sys_B_v29_3task_case5_from_Chkpt_v6_asifali" || exit 1
 BASE_MODEL="$HF_HOME/Qwen3-4B-Thinking-2507"
 
 export REWARD_LOG_PATH=/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
@@ -315,7 +315,7 @@ python -m recipe.dapo.main_dapo \
     actor_rollout_ref.ref.log_prob_micro_batch_size=${infer_micro_batch_size} \
     actor_rollout_ref.ref.fsdp_config.param_offload=${offload} \
     actor_rollout_ref.ref.ulysses_sequence_parallel_size=${sp_size} \
-    +actor_rollout_ref.rollout.task1_stop_after_answer=true \
+    +actor_rollout_ref.rollout.task1_stop_after_answer=false \
     actor_rollout_ref.rollout.name=vllm \
     actor_rollout_ref.rollout.n=${n_resp_per_prompt} \
     actor_rollout_ref.rollout.log_prob_use_dynamic_bsz=${use_dynamic_bsz} \
