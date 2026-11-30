@@ -143,6 +143,7 @@ MODEL_NAME=spring_global_step_84
 cd "/export/home/asifali/NON_FA2_models/Reasoning360_sys_B_v29_case5_from_Chkpt_asifali" || exit 1
 BASE_MODEL="$HF_HOME/Qwen3-4B-Thinking-2507"
 
+export TASK1_LOG_DIR="/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}/jobid_${SLURM_JOB_ID}/task1"
 export REWARD_LOG_PATH=/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
 SHARED_DATA_PATH=/export/alt-insight/HF_cache/${DATA_PATH}
 VALID_GENERATION_PATH=/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}

@@ -20,6 +20,7 @@ from functools import partial
 import numpy as np
 import torch
 
+from verl.utils.task1_generations import write_candidates
 from verl import DataProto
 from verl.utils.reward_score import _default_compute_score
 from verl.workers.reward_manager import register
@@ -278,6 +279,7 @@ class AsyncMultiProcessRewardManager:
             # Fallback to zeros if computation fails
             results = [None] * len(solutions)
 
+        candidate_metrics = []
         # Process results
         for i, (result, data_source, response_str, ground_truth, valid_response_length) in enumerate(
             zip(results, data_sources, response_strs, ground_truths, valid_response_lengths, strict=False)
@@ -291,6 +293,7 @@ class AsyncMultiProcessRewardManager:
                     # Hack to avoid some rewards don't return a dict
                     result = {"score": result, "acc": result}
 
+            candidate_metrics.append(dict(result))
             score = result["score"]
             # Store the information including original reward
             for key, value in result.items():
@@ -330,6 +333,8 @@ class AsyncMultiProcessRewardManager:
                         print(f"[{key}]", value)
                 else:
                     print("[score]", score)
+
+        write_candidates(data.meta_info, prompt_strs, response_strs, ground_truths, extra_infos, candidate_metrics)
 
         # print(f"[DEBUG] Final reward_tensor shape: {reward_tensor.shape}")
         # print(f"[DEBUG] Non-zero elements in reward_tensor: {(reward_tensor != 0).sum().item()}")

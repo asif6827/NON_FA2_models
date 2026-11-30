@@ -921,6 +921,11 @@ class RayPPOTrainer:
             # evaluate using reward_function
             # print('START REWARD CALCULATION')
 
+            test_batch.meta_info["task1_split"] = 'validation'
+            test_batch.meta_info["task1_phase"] = 'evaluation'
+            test_batch.meta_info["task1_responses"] = self.config.actor_rollout_ref.rollout.val_kwargs.n
+            test_batch.meta_info["task1_step"] = self.global_steps
+            test_batch.meta_info["task1_batch_id"] = uuid.uuid4().hex
             result = self.val_reward_fn(test_batch, return_dict=True)
 
             # print('END REWARD CALCULATION')
@@ -1147,6 +1152,11 @@ class RayPPOTrainer:
             # evaluate using reward_function
             # print('START REWARD CALCULATION')
 
+            test_batch.meta_info["task1_split"] = 'train'
+            test_batch.meta_info["task1_phase"] = 'evaluation'
+            test_batch.meta_info["task1_responses"] = self.config.actor_rollout_ref.rollout.val_kwargs.n
+            test_batch.meta_info["task1_step"] = self.global_steps
+            test_batch.meta_info["task1_batch_id"] = uuid.uuid4().hex
             result = self.val_reward_fn(test_batch, return_dict=True)
 
             # print('END REWARD CALCULATION')

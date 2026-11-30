@@ -12,6 +12,7 @@ import re
 import os
 import sys
 import json
+from verl.utils.task1_generations import find_last_answer_block
 import logging
 import numpy as np
 from copy import deepcopy
@@ -579,27 +580,6 @@ def _try_parse_first_json_obj(text: str) -> Optional[Dict[str, Any]]:
             except Exception:
                 continue
     return None
-
-
-def find_last_answer_block(text: str) -> Optional[str]:
-    """
-    Returns the *last* <answer>...</answer> block found in `text`,
-    or None if no block exists.
-
-    - Case-insensitive tags: <answer> or <ANSWER>
-    - Allows attributes in the opening tag: <answer id="x">
-    - Dot matches newlines so multi-line blocks work
-    """
-    pattern = re.compile(
-        r"<answer\b[^>]*>.*?</answer\s*>",
-        flags=re.IGNORECASE | re.DOTALL,
-    )
-
-    matches = list(pattern.finditer(text))
-    if not matches:
-        return None
-
-    return matches[-1].group(0)
 
 
 def extract_reasoning_and_solution(solution_str: str):
