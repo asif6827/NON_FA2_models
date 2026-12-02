@@ -271,7 +271,7 @@ def compute_pa_solution(payload, timeout_s=5.0,penalty_lambda=1.0):
                 out['pa_accuracy_binary_pass']
                 and out['pa_consistency_binary_pass']
         ):
-            out['pa_reward'] = 1.0
+            out['pa_reward'] = 1.0 + out['coverage']
         else:
             out['pa_reward'] = -out['coverage']
 
@@ -386,15 +386,14 @@ if __name__ == '__main__':
             n_wrong=0,
             n_wrong_available=1,
             penalty=0.0,
-            pa_reward=1.0,
+            pa_reward=2.0,
         ),
     ))
 
     # ------------------------------------------------------------
     # 2. Correct partial solution: six of nine cells populated.
     #
-    # Case 4 uses a constant gate reward: coverage is logged but
-    # does not increase the reward.
+    # Both gates pass, so coverage increases the reward.
     # ------------------------------------------------------------
     p = deepcopy(base_payload)
 
@@ -413,7 +412,7 @@ if __name__ == '__main__':
             n_wrong=0,
             n_wrong_available=1,
             penalty=0.0,
-            pa_reward=1.0,
+            pa_reward=1 + 6 / 9,
         ),
     ))
 
@@ -440,7 +439,7 @@ if __name__ == '__main__':
             n_wrong=1,
             n_wrong_available=1,
             penalty=1.0,
-            pa_reward=-1.0,
+            pa_reward=-1 / 9,
         ),
     ))
 
@@ -467,7 +466,7 @@ if __name__ == '__main__':
             n_wrong=2,
             n_wrong_available=1,
             penalty=2.0,
-            pa_reward=-2.0,
+            pa_reward=-1.0,
         ),
     ))
 
@@ -496,7 +495,7 @@ if __name__ == '__main__':
             n_wrong=0,
             n_wrong_available=1,
             penalty=0.0,
-            pa_reward=0.0,
+            pa_reward=-1.0,
         ),
     ))
 
@@ -523,7 +522,7 @@ if __name__ == '__main__':
             n_wrong=2,
             n_wrong_available=1,
             penalty=2.0,
-            pa_reward=-2.0,
+            pa_reward=-1.0,
         ),
     ))
 

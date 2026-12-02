@@ -1367,7 +1367,7 @@ if __name__ == "__main__":
     add_test(
         "Accuracy fails; consistency passes",
         prediction,
-        (7 / 9, 0, 1, 1, 0),
+        (7 / 9, 0, 1, 1, -1),
     )
 
     # Complete reasoning explicitly fixes white in house three.
@@ -1377,7 +1377,7 @@ if __name__ == "__main__":
     add_test(
         "Both gates fail",
         prediction,
-        (7 / 9, 0, 0, 1, 0),
+        (7 / 9, 0, 0, 1, -1),
     )
 
     prediction = deepcopy(complete)
@@ -1389,7 +1389,7 @@ if __name__ == "__main__":
     add_test(
         "Accuracy passes; contradictory reasoning fails consistency",
         prediction,
-        (1, 1, 0, 1, 0),
+        (1, 1, 0, 1, -1),
     )
 
     prediction = deepcopy(partial)
@@ -1422,7 +1422,7 @@ if __name__ == "__main__":
     add_test(
         "Partial accuracy uses all nine cells as denominator",
         prediction,
-        (2 / 9, 0, 1, 3 / 9, 0),
+        (2 / 9, 0, 1, 3 / 9, -3 / 9),
     )
 
     # Header-normalization regression test.

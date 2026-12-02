@@ -1,13 +1,13 @@
 #!/bin/bash -l
 
-#SBATCH -J MLXL-B-v29-H200-Qwen3-case5-from-chkpoint-mraza-v2-test
+#SBATCH -J MLXL-B-v29-H200-Qwen3-case5-from-chkpoint-mraza-v3-test
 #SBATCH -p gpu-H200 # queue used
 #SBATCH --exclude=crirdchpxd005
 #SBATCH --gres gpu:1 #number of gpus needed, default is 1
 #SBATCH -c 40  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
-#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v2/all_logs/%j-%x.out
-#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v2/all_logs/%j-%x.err
+#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v3/all_logs/%j-%x.out
+#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v3/all_logs/%j-%x.err
 #SBATCH -A H200
 #SBATCH -q h200_qos
 #SBATCH --mail-user=asif6827@gmail.com
@@ -74,7 +74,7 @@ ACC_W=$ACC_W, Z3_W=$Z3_W, EPOCH_SWITCH=$SWITCH_EPOCH SYSTEM_NAME=$SYSTEM_NAME EV
 
 # ===============================================================
 #SYSTEM_NAME="Reasoning360_sys_B_v2"
-export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v2:${PYTHONPATH:-}"
+export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v3:${PYTHONPATH:-}"
 echo "Python Path = ${PYTHONPATH}"
 
 
@@ -136,7 +136,7 @@ export SWITCH_EPOCH=${SWITCH_EPOCH}
 
 # =================== Model ===================
 MODEL_NAME=spring_global_step_84
-cd "/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v2" || exit 1
+cd "/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v3" || exit 1
 BASE_MODEL="$HF_HOME/Qwen3-4B-Thinking-2507"
 
 export TASK1_LOG_DIR="/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}/jobid_${SLURM_JOB_ID}/task1"
