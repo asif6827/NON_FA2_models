@@ -8,6 +8,7 @@ BASE_DIR="$HOME/NON_FA2_models"
 echo "Submitting Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v3..."
 cd "$BASE_DIR/Reasoning360_sys_B_v29_case5_from_Chkpt_mraza_v3"
 bash submit_job_qwen3_4B_MLXL.sh
+echo "all done"
 
 
 if false; then
