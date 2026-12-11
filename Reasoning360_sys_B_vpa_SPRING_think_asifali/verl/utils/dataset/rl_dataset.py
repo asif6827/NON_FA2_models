@@ -97,7 +97,7 @@ class RLHFDataset(Dataset):
         filter_overlong_prompts=False,
         config=None,
     ):
-        self.qwen3_non_thinking = config is not None and config.get("qwen3_non_thinking", False)
+        self.qwen3_enable_thinking = config.get("qwen3_enable_thinking") if config is not None else None
         self.config = config
         # Prioritize config if provided
         if config is not None:
@@ -157,7 +157,7 @@ class RLHFDataset(Dataset):
         if isinstance(messages, np.ndarray):
             messages = messages.tolist()
         return self.tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
+            messages, tokenize=False, add_generation_prompt=True, enable_thinking=self.qwen3_enable_thinking
         )
 
     def _read_files_and_tokenize(self):
@@ -193,7 +193,7 @@ class RLHFDataset(Dataset):
                 self.dataframe.apply(
                     lambda doc: len(
                         tokenizer.encode(self._render_qwen3_prompt(doc[prompt_key]), add_special_tokens=False)
-                        if self.qwen3_non_thinking
+                        if self.qwen3_enable_thinking is not None
                         else tokenizer.apply_chat_template(doc[prompt_key], add_generation_prompt=True)
                         if doc["apply_chat_template"]
                         else tokenizer.encode(doc["raw_prompt"])
@@ -238,7 +238,7 @@ class RLHFDataset(Dataset):
         elif not isinstance(chat, list):
             chat = [chat]
 
-        if self.qwen3_non_thinking:
+        if self.qwen3_enable_thinking is not None:
             prompt_with_chat_template = self._render_qwen3_prompt(chat)
         elif not isinstance(chat[0], dict):
 

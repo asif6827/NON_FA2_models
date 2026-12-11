@@ -1,13 +1,13 @@
 #!/bin/bash -l
 
-#SBATCH -J MLXL-B-v29-H200-Qwen3-1.7B-SPRING-PA #job name
+#SBATCH -J MLXL-B-v29-H200-Qwen3-1.7B-SPRING-think-PA #job name
 #SBATCH -p gpu-H200 # queue used
 #SBATCH --exclude=crirdchpxd001,crirdchpxd003,crirdchpxd005
 #SBATCH --gres gpu:4 #number of gpus needed, default is 1
 #SBATCH -c 128  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
-#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_asifali/all_logs/%j-%x.out
-#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_asifali/all_logs/%j-%x.err
+#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_think_asifali/all_logs/%j-%x.out
+#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_think_asifali/all_logs/%j-%x.err
 #SBATCH -A H200
 #SBATCH -q h200_qos
 #SBATCH --mail-user=asif6827@gmail.com
@@ -268,7 +268,7 @@ python -m recipe.dapo.main_dapo \
     algorithm.filter_groups.max_num_gen_batches=${max_num_gen_batches} \
     data.train_files="$train_files" \
     data.val_files="$test_files" \
-    +data.qwen3_non_thinking=true \
+    +data.qwen3_enable_thinking=true \
     data.filter_overlong_prompts=true \
     data.prompt_key=prompt \
     data.truncation='right' \
