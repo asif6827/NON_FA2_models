@@ -823,7 +823,7 @@ def compute_score(
             if os.environ.get("DEBUG_CODE", "0").lower() in ("1", "true", "yes"):
                 log_case("non_boxed_answer", solution_str, ground_truth, logger)
 
-        if parse_status == "success_direct_json" or parse_status == "success_answer_json":
+        if parse_status in ("success_answer_tag", "success_direct_json"):
             parsing_reward = 1.0
         # meta selection
         meta_used = meta
