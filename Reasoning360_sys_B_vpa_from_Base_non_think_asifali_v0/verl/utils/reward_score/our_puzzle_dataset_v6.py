@@ -10,24 +10,19 @@ Reward scoring for Zebra/Logic puzzles with triple scoring:
 
 import re
 import os
-import sys
 import json
-from verl.utils.task1_generations import find_last_answer_block
-import logging
-import numpy as np
-from copy import deepcopy
 from typing import Dict, List, Any, Optional, Tuple
-
+import logging
+import sys
+import numpy as np
 # from z3_verifier_v13 import compute_dsl_components
 from typing import Dict, Any, List, Tuple, Optional
-
+import re
 
 from verl.utils.reward_score.z3_reasoning_validator_v13_gt_solve_v9 import solve_and_validate_payload
 from verl.utils.reward_score.z3_reasoning_validator_v13_gt_solve_v9 import normalize_header, normalize_months_in_rows
 from verl.utils.reward_score.check_interleved_format import check_interleaved_reasoning
 from verl.utils.reward_score.z3_reasoning_vs_solution_verifier_v2 import verify_solution_two_step
-from verl.utils.reward_score.reward_PA_solution import compute_pa_solution
-
 
 os.environ.setdefault("CLUE_TIMEOUT_S", "3.0")
 os.environ.setdefault("Z3_TIMEOUT_S", "1.5")
@@ -46,13 +41,12 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
-
 #pid_to_puzzle_dic_file = '/export/alt-insight/HF_cache/ZebraLogic/pid_to_puzzle_dic.json'
 pid_to_puzzle_dic_file = os.environ.get("PUZZLE_DIC_PATH", "/export/alt-insight/HF_cache/ZebraLogic/pid_to_puzzle_dic.json")
 
-with open(pid_to_puzzle_dic_file, "r", encoding="utf-8") as f:
-    pid_to_puzzle_dic = json.load(f)   # this is a dict (if JSON root is an object)
 
+with open(pid_to_puzzle_dic_file, "r", encoding="utf-8") as f:
+    pid_to_puzzle_dic = json.load(f)  # this is a dict (if JSON root is an object)
 
 
 def parse_answer_tag(solution_str: str) -> Optional[str]:
@@ -252,8 +246,6 @@ def _safe_bool(x: Any) -> Optional[bool]:
     if x is False:
         return False
     return None
-
-
 
 
 def puzzle_and_cell_accuracy(
@@ -582,6 +574,27 @@ def _try_parse_first_json_obj(text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def find_last_answer_block(text: str) -> Optional[str]:
+    """
+    Returns the *last* <answer>...</answer> block found in `text`,
+    or None if no block exists.
+
+    - Case-insensitive tags: <answer> or <ANSWER>
+    - Allows attributes in the opening tag: <answer id="x">
+    - Dot matches newlines so multi-line blocks work
+    """
+    pattern = re.compile(
+        r"<answer\b[^>]*>.*?</answer\s*>",
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+
+    matches = list(pattern.finditer(text))
+    if not matches:
+        return None
+
+    return matches[-1].group(0)
+
+
 def extract_reasoning_and_solution(solution_str: str):
     """
     Extract both reasoning and solution.
@@ -591,14 +604,19 @@ def extract_reasoning_and_solution(solution_str: str):
     if answer_content:
         parsed = _try_parse_first_json_obj(answer_content)
         if parsed is not None:
-            return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution", None), parsed.get("attribute_values", None), parsed.get("n_houses", None), "success_answer_tag"
+            return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution",
+                                                                                                  None), parsed.get(
+                "attribute_values", None), parsed.get("n_houses", None), "success_answer_tag"
         return None, None, None, None, None, "answer_tag_json_error"
 
     parsed = _try_parse_first_json_obj(solution_str)
     if parsed is not None:
-        return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution", None), parsed.get("attribute_values", None), parsed.get("n_houses", None), "success_direct_json"
+        return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution",
+                                                                                              None), parsed.get(
+            "attribute_values", None), parsed.get("n_houses", None), "success_direct_json"
 
     return None, None, None, None, None, "parsing_failed"
+
 
 def normalize_ground_truth(ground_truth: dict) -> dict:
     """
@@ -620,7 +638,6 @@ def normalize_ground_truth(ground_truth: dict) -> dict:
     return {"header": header_list, "rows": rows_list}
 
 
-
 def append_jsonl_pretty(filepath, record):
     """
     Appends ONE JSON object to a .jsonl file.
@@ -632,11 +649,10 @@ def append_jsonl_pretty(filepath, record):
     pretty = json.dumps(record, indent=2, ensure_ascii=False)
 
     # Collapse into a single line while keeping spacing readable
-    #one_line = "".join(pretty.splitlines())
+    # one_line = "".join(pretty.splitlines())
 
     with open(filepath, "a", encoding="utf-8") as f:
         f.write(pretty + "\n")
-
 
 
 def _append_jsonl(path: str, record: Dict[str, Any]) -> None:
@@ -644,7 +660,9 @@ def _append_jsonl(path: str, record: Dict[str, Any]) -> None:
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
+
 from typing import Any, Dict, List, Optional, Tuple
+
 
 def _to_py_list(x: Any):
     # Convert numpy arrays (and similar) to python lists safely
@@ -655,6 +673,7 @@ def _to_py_list(x: Any):
     except Exception:
         pass
     return x
+
 
 def normalize_table(t: Any) -> Optional[Dict[str, Any]]:
     """
@@ -703,6 +722,7 @@ def normalize_table(t: Any) -> Optional[Dict[str, Any]]:
         "rows": norm_rows,
     }
 
+
 def compute_score(
         solution_str,
         ground_truth,
@@ -728,7 +748,7 @@ def compute_score(
         total_epochs = int(os.getenv("TOTAL_EPOCH", "100"))
         switch_epoch = int(os.environ.get("SWITCH_EPOCH", "25"))
         feedback_path = os.path.join(os.environ.get("PUZZLE_FEEDBACK_PATH", "./"), f"jobid_{job_id}")
-        #feedback_path = os.path.join(feedback_path, f"jobid_{job_id}_epoch_{str(epoch)}_feedback.jsonl")
+        # feedback_path = os.path.join(feedback_path, f"jobid_{job_id}_epoch_{str(epoch)}_feedback.jsonl")
 
         puzzle_id = ""
 
@@ -738,11 +758,9 @@ def compute_score(
         if puzzle_id is None and isinstance(meta, dict):
             puzzle_id = meta.get("id") or meta.get("puzzle_id")
 
-
-
         ground_truth = normalize_ground_truth(ground_truth)
         ground_truth = normalize_header(ground_truth)
-        #ground_truth = normalize_months_in_rows(ground_truth)
+        # ground_truth = normalize_months_in_rows(ground_truth)
         norm_pred = None
         cell_acc_score = 0.0
         puzzle_acc_score = 0.0
@@ -753,9 +771,9 @@ def compute_score(
         z3_error = ""
         reward_error = ""
 
+        final_result = {}
         z3_out = {}
         payload = {}
-        final_result = {}
         final_result["BASE_sat_full_GT"] = 0.0
         final_result["missed_data"] = 0.0
         final_result["BASE_n_steps_total"] = 0.0
@@ -765,7 +783,6 @@ def compute_score(
         final_result["BASE_n_non_valid_contradiction"] = 0.0
         final_result["Normalizer"] = 0.0
 
-
         final_result["acc"] = 0.0
         final_result["PUZZLE_ACCURACY"] = 0.0
         final_result["CELL_ACCURACY"] = 0.0
@@ -774,14 +791,8 @@ def compute_score(
         final_result["total_epochs"] = total_epochs
         final_result["reward_logged"] = 0.0
 
-        final_result["pa_accuracy"] = 0.0
-        final_result["pa_accuracy_binary_pass"] = 0.0
-        final_result["pa_consistency_binary_pass"] = 0.0
-        final_result["coverage"] = 0.0
-        final_result["pa_reward"] = 0.0
-
     except Exception as e:
-        #logger.exception(f"Failed to get puzzle id from extra_info: {e}")
+        # logger.exception(f"Failed to get puzzle id from extra_info: {e}")
         logger.error(f"Failed to get puzzle id from extra_info: {e}")
         final_result = {}
         payload = {}
@@ -804,16 +815,10 @@ def compute_score(
         final_result["total_epochs"] = total_epochs
         final_result["reward_logged"] = 0.0
 
-
-        final_result["pa_accuracy"] = 0.0
-        final_result["pa_accuracy_binary_pass"] = 0.0
-        final_result["pa_consistency_binary_pass"] = 0.0
-        final_result["coverage"] = 0.0
-        final_result["pa_reward"] = 0.0
-
     parsing_reward = 0.0
     try:
-        syntactic_clues, parsed_reasoning, predicted_arrangement, attribute_values, n_houses, parse_status = extract_reasoning_and_solution(solution_str=solution_str)
+        syntactic_clues, parsed_reasoning, predicted_arrangement, attribute_values, n_houses, parse_status = extract_reasoning_and_solution(
+            solution_str=solution_str)
         if parse_status != "success_answer_tag":
             if os.environ.get("DEBUG_CODE", "0").lower() in ("1", "true", "yes"):
                 log_case("non_boxed_answer", solution_str, ground_truth, logger)
@@ -833,7 +838,7 @@ def compute_score(
         attribute_values = None
         syntactic_clues = None
         parsed_reasoning = None
-        #final_result["missed_data"] = 1.0
+        # final_result["missed_data"] = 1.0
 
     # ---------------- ACC ----------------
     if predicted_arrangement:
@@ -846,19 +851,19 @@ def compute_score(
 
             if norm_pred and norm_gt:
                 norm_pred = normalize_header(norm_pred)
-                #norm_pred = normalize_months_in_rows(norm_pred)
+                # norm_pred = normalize_months_in_rows(norm_pred)
                 cell_acc_score, puzzle_acc_score = _compute_acc_from_normalized(norm_pred, norm_gt)
                 # puzzle_acc_score, cell_acc_score = puzzle_and_cell_accuracy(norm_pred, norm_gt)
             else:
                 cell_acc_score = 1.0 if pred_conv == gt_conv else 0.0
                 puzzle_acc_score = 1.0 if pred_conv == gt_conv else 0.0
         except Exception as acc_error:
-            #print('Failed case prediction:', pred_conv)
-            #print()
-            #print('Failed case ground-truth:', gt_conv)
-            #print()
-            #logger.exception("Crash in ACC Scoring")
-            #logger.error(f"Error calculating ACC score: {acc_error}")
+            # print('Failed case prediction:', pred_conv)
+            # print()
+            # print('Failed case ground-truth:', gt_conv)
+            # print()
+            # logger.exception("Crash in ACC Scoring")
+            # logger.error(f"Error calculating ACC score: {acc_error}")
             cell_acc_score = 0.0
             puzzle_acc_score = 0.0
     # -----------------------
@@ -896,7 +901,7 @@ def compute_score(
         for src_key, dst_key in FINAL_BASE_KEYS_MAP.items():
             final_result[dst_key] = z3_out.get(
                 src_key,
-                MISSING_BASE_DEFAULTS[src_key],)
+                MISSING_BASE_DEFAULTS[src_key], )
 
     def _is_sat_check_failure(z3_out: dict) -> bool:
         """Return True if the Z3 solver failed its SAT check."""
@@ -919,11 +924,11 @@ def compute_score(
         }
 
         try:
-            z3_out = solve_and_validate_payload(payload, timeout_s=5.0, conflict_tolerant_clues=False,)
+            z3_out = solve_and_validate_payload(payload, timeout_s=5.0, conflict_tolerant_clues=False, )
             logger.debug("Z3 parse_status=%s", z3_out.get("parse_status"))
         except Exception:
             z3_out = dict(MISSING_BASE_DEFAULTS)
-            #logger.error("Crash while calculating Z3 score")
+            # logger.error("Crash while calculating Z3 score")
 
         if _is_sat_check_failure(z3_out):
             final_result["BASE_sat_full_GT"] = 0.0
@@ -940,19 +945,18 @@ def compute_score(
     # Format Reward
     # -----------------------
     format_ok = False
-    #if num_blocks==1 and parsed_reasoning:
+    # if num_blocks==1 and parsed_reasoning:
     if parsed_reasoning:
         try:
             format_ok = check_interleaved_reasoning(parsed_reasoning, n_houses=int(n_houses))
-            #print(parsed_reasoning)
-            #print(format_ok)
+            # print(parsed_reasoning)
+            # print(format_ok)
         except Exception:
-            #logger.error("Error computing format penalty..!")
+            # logger.error("Error computing format penalty..!")
             format_ok = False
     else:
         format_ok = False
-    #print('Format reward = {}'.format(format_ok))
-
+    # print('Format reward = {}'.format(format_ok))
 
     # ---------------------------
     # Reasoning + Clues vs Solution Validator
@@ -962,132 +966,12 @@ def compute_score(
     if syntactic_clues and predicted_arrangement and z3_out:
         try:
             list_novel_steps_inc_clues = z3_out.get("list_novel_steps_inc_clues", [])
-            reasoning_vs_sol_validate = verify_solution_two_step(syntactic_clues, list_novel_steps_inc_clues, predicted_arrangement)
+            reasoning_vs_sol_validate = verify_solution_two_step(syntactic_clues, list_novel_steps_inc_clues,
+                                                                 predicted_arrangement)
             consistency_score = reasoning_vs_sol_validate['reward']
         except Exception:
             consistency_score = 0
-    #print("Consistency score:", consistency_score)
-
-    # Safe defaults.
-    pa_accuracy = 0.0
-    pa_accuracy_binary_pass = 0
-    pa_consistency_binary_pass = 0
-    coverage = 0.0
-    pa_reward = 0.0
-
-    pa_diagnosis = {
-        "accuracy": {
-            "status": "not_evaluated",
-            "reason": "PA evaluation has not completed",
-        },
-        "consistency": {
-            "status": "not_evaluated",
-            "reason": "PA evaluation has not completed",
-        },
-    }
-
-    final_result.update({
-        "pa_accuracy": pa_accuracy,
-        "pa_accuracy_binary_pass": pa_accuracy_binary_pass,
-        "pa_consistency_binary_pass": pa_consistency_binary_pass,
-        "coverage": coverage,
-        "pa_reward": pa_reward,
-    })
-
-
-    try:
-        # Normalize only valid dictionary inputs.
-        pa_solution = None
-        if isinstance(predicted_arrangement, dict):
-            pa_solution = normalize_header(
-                deepcopy(convert_numpy_arrays(predicted_arrangement))
-            )
-
-        pa_ground_truth = None
-        if isinstance(ground_truth, dict):
-            pa_ground_truth = normalize_header(
-                deepcopy(convert_numpy_arrays(ground_truth))
-            )
-
-        pa_attribute_values = None
-        if isinstance(attribute_values, dict) and attribute_values:
-            original_keys = list(attribute_values)
-
-            normalized_domain_header = normalize_header({
-                "header": ["House"] + original_keys,
-                "rows": [],
-            })["header"][1:]
-
-            if len(normalized_domain_header) != len(original_keys):
-                raise ValueError(
-                    "Header normalization changed the attribute count"
-                )
-
-            canonical_keys = [
-                str(key).strip().lower().replace(" ", "_")
-                for key in normalized_domain_header
-            ]
-            if len(set(canonical_keys)) != len(canonical_keys):
-                raise ValueError(
-                    "Attribute names collide after normalization"
-                )
-
-            pa_attribute_values = {
-                normalized_key: deepcopy(attribute_values[original_key])
-                for original_key, normalized_key
-                in zip(original_keys, normalized_domain_header)
-            }
-
-        pa_payload = {
-            "ground_truth": pa_ground_truth,
-            "reasoning": parsed_reasoning,
-            "solution": pa_solution,
-            "n_houses": n_houses,
-            "attribute_values": pa_attribute_values,
-            "z3_out": z3_out,
-        }
-
-        pa_result = compute_pa_solution(pa_payload)
-        pa_diagnosis = pa_result["DIAGNOSIS"]
-
-        pa_metrics = {
-            # Correct populated cells / total attribute cells.
-            "pa_accuracy": float(pa_result["pa_accuracy"]),
-
-            # All populated cells match GT; at least one is populated.
-            "pa_accuracy_binary_pass": float(
-                pa_result["pa_accuracy_binary_pass"]
-            ),
-
-            # Reasoning AND populated-cell assignments is SAT.
-            "pa_consistency_binary_pass": float(
-                pa_result["pa_consistency_binary_pass"]
-            ),
-
-            # Populated cells / total attribute cells; ungated.
-            "coverage": float(pa_result["coverage"]),
-
-            # Already gated inside compute_pa_solution().
-            "pa_reward": float(pa_result["pa_reward"]),
-        }
-
-        final_result.update(pa_metrics)
-        pa_reward = pa_metrics["pa_reward"]
-
-
-    except Exception as exc:
-        error_details = {
-            "status": "fail",
-            "stage": "pa_reward_integration",
-            "error_type": type(exc).__name__,
-            "reason": str(exc),
-        }
-        pa_diagnosis = {
-            "accuracy": dict(error_details),
-            "consistency": dict(error_details),
-        }
-        logger.exception("Error computing partial-answer reward")
-
+    # print("Consistency score:", consistency_score)
 
     # -----------------------
     # Reward components (safe defaults)
@@ -1116,18 +1000,18 @@ def compute_score(
                 format_reward = 1.0
             else:
                 format_reward = 0.0
-            #print("Format reward = {}".format(format_reward))
+            # print("Format reward = {}".format(format_reward))
 
             if sat_ok == 0.0:
                 reward = (
                         0.15 * parsing_reward
                         + 0.10 * format_reward
-                        + 0.60 * pa_reward
+                        + 0.60 * float(puzzle_acc_score)
                         - 0.20 * contradiction_ratio
                 )
             else:
                 base_quality = (
-                        0.60 * pa_reward
+                        0.60 * float(puzzle_acc_score)
                         + 0.20 * parsing_reward
                         + 0.20 * format_reward
                 )
@@ -1139,22 +1023,23 @@ def compute_score(
                 )
 
                 # gate process reward by solution quality
-                reward = base_quality + pa_reward * process_bonus
+                reward = base_quality + float(puzzle_acc_score) * process_bonus
 
-            #if sat_ok == 0.0:
+            # if sat_ok == 0.0:
             #    reward = 0.2 * parsing_reward + 0.6 * float(puzzle_acc_score)
-            #else:
+            # else:
             #    #reward = (0.6 * float(puzzle_acc_score) + 0.4 * (n_novel_steps / normalizer) - 0.2 * (n_contradictions / normalizer) - 0.2 * format_penalty)
             #    #reward = 0.6 * float(puzzle_acc_score) + 0.4 * (n_novel_steps / normalizer) - 0.4 * (n_contradictions / normalizer) + 0.5 * format_reward + 0.5 * consistency_score
             #    #reward = 0.6 * float(puzzle_acc_score) + 0.1 * (n_novel_steps / normalizer) - 0.01 * (n_contradictions / normalizer) # + 0.5 * format_reward #- 0.4 * (n_contradictions / normalizer)  # + 0.5 * format_reward # + 0.5 * consistency_score
             #    reward = 0.2 * parsing_reward + 0.6 * float(puzzle_acc_score)  + 0.2 * float(cell_acc_score) + 0.4 * (n_novel_steps / normalizer) + 0.2 * format_reward + 0.4 * consistency_score
             #    #reward = (1.0 * float(puzzle_acc_score) - 0.4 * (n_contradictions / normalizer))
-        
-        
+
+
         else:
             reward = -0.5
 
-
+        # reward = 0.6 * float(puzzle_acc_score)
+        # normalizer = 0.0
 
         # -----------------------
         # Log / persist to final_result
@@ -1183,7 +1068,6 @@ def compute_score(
         final_result["total_epochs"] = total_epochs
         final_result["reward_logged"] = reward
 
-
     if os.environ.get("VALID_STATUS", "0") == "1":
         feedback_path = os.path.join(feedback_path, f"jobid_{job_id}_epoch_{str(epoch)}_valid_feedback.jsonl")
         try:
@@ -1203,7 +1087,6 @@ def compute_score(
             example_["reward"] = reward
             example_["Format_Check"] = format_ok
             example_["final_result"] = final_result
-            example_["PA_DIAGNOSIS"] = pa_diagnosis
             if example_:
                 os.makedirs(os.path.dirname(feedback_path), exist_ok=True)
                 _append_jsonl(feedback_path, example_)
@@ -1217,7 +1100,7 @@ def compute_score(
             example_ = {}
             example_["pid"] = puzzle_id
             example_["puzzle_text"] = pid_to_puzzle_dic[puzzle_id]
-            example_ ["z3_out"] = z3_out
+            example_["z3_out"] = z3_out
             example_["reasoning_vs_sol_validate"] = reasoning_vs_sol_validate
             example_["payload"] = payload
             example_["ground_truth"] = ground_truth
@@ -1230,7 +1113,6 @@ def compute_score(
             example_["reward"] = reward
             example_["Format_Check"] = format_ok
             example_["final_result"] = final_result
-            example_["PA_DIAGNOSIS"] = pa_diagnosis
             if example_:
                 os.makedirs(os.path.dirname(feedback_path), exist_ok=True)
                 _append_jsonl(feedback_path, example_)
@@ -1238,8 +1120,8 @@ def compute_score(
         except Exception as e:
             logger.exception("Crash in Writing Feedback")
 
-    #os.environ["VALID_STATUS"] = "0"
-    #sorted_result = dict(sorted(final_result.items(), key=lambda x: x[0]))
+    # os.environ["VALID_STATUS"] = "0"
+    # sorted_result = dict(sorted(final_result.items(), key=lambda x: x[0]))
     return final_result
 
 
@@ -1247,16 +1129,40 @@ def pretty(x):
     print(json.dumps(x, indent=2, ensure_ascii=False))
 
 
-
-
-
-
-
 if __name__ == "__main__":
-    from copy import deepcopy
-    import math
-
-    os.environ["VALID_STATUS"] = "0"
+    sol_str = """```json
+    {
+        "n_houses": 3,
+        "attribute_values": {
+            "Name": ["Peter", "Eric", "Arnold"],
+            "Color": ["red", "white", "yellow"],
+            "Children": ["Fred", "Meredith", "Bella"]
+        },
+        "syntactic_clues": [
+            "C1: Arnold == red.",
+            "C2: red == 2.",
+            "C3: Bella == 1.",
+            "C4: Fred < Eric.",
+            "C5: white == Meredith."
+        ],
+        "reasoning": [
+            "I am NL",
+            "S1: Or(eric ==1, Eric ==2, Eric == 3).",
+            "I am NL.",
+            "S2: Not(Eric == 1).",
+            "I am NL",
+            "S3: Arnold == 2."
+        ],
+      "solution": {
+        "header": ["House", "Name", "Color", "Children"],
+        "rows": [
+          ["1", "Peter", "yellow", "Bella"],
+          ["2", "Arnold", "red", "Fred"],
+          ["3", "Eric", "white", "Meredith"]
+        ]
+      }
+    }
+    ```"""
 
     ground_truth = {
         "header": ["House", "Name", "Color", "Children"],
@@ -1264,249 +1170,8 @@ if __name__ == "__main__":
             ["1", "Peter", "yellow", "Bella"],
             ["2", "Arnold", "red", "Fred"],
             ["3", "Eric", "white", "Meredith"],
-        ],
-    }
-
-    def make_reasoning(pairs):
-        entries = []
-        for i, (explanation, constraint) in enumerate(pairs, 1):
-            entries.extend([explanation, f"S{i}: {constraint}."])
-        return entries
-
-    partial_pairs = [
-        ("Red occupies house two.", "red == 2"),
-        ("Arnold occupies the red house.", "Arnold == red"),
-        ("Bella belongs to house one.", "Bella == 1"),
-        ("Fred lives left of Eric.", "Fred < Eric"),
-        ("Eric occupies house two or three.",
-         "Or(Eric == 2, Eric == 3)"),
-        ("Eric does not occupy house two.", "Not(Eric == 2)"),
-        ("Fred occupies house one or two.",
-         "Or(Fred == 1, Fred == 2)"),
-        ("Fred does not occupy house one.", "Fred != 1"),
-        ("Peter occupies house one.", "Peter == 1"),
-        ("Meredith belongs to house three.", "Meredith == 3"),
-    ]
-
-    complete_pairs = partial_pairs + [
-        ("White occupies Meredith's house.", "white == Meredith"),
-        ("Yellow occupies house one.", "yellow == 1"),
-    ]
-
-    partial = {
-        "n_houses": 3,
-        "attribute_values": {
-            "Name": ["Peter", "Eric", "Arnold"],
-            "Color": ["red", "white", "yellow"],
-            "Children": ["Fred", "Meredith", "Bella"],
-        },
-        "syntactic_clues": [
-            "C1: Arnold == red.",
-            "C2: Fred < Eric.",
-            "C3: red == 2.",
-            "C4: Bella == 1.",
-            "C5: white == Meredith.",
-        ],
-        "reasoning": make_reasoning(partial_pairs),
-        "solution": {
-            "header": ["House", "Name", "Color", "Children"],
-            "rows": [
-                ["1", "Peter", "?", "Bella"],
-                ["2", "Arnold", "red", "Fred"],
-                ["3", "Eric", "?", "Meredith"],
-            ],
-        },
-    }
-
-    complete = deepcopy(partial)
-    complete["reasoning"] = make_reasoning(complete_pairs)
-    complete["solution"] = deepcopy(ground_truth)
-
-    # Tuple order:
-    # pa_accuracy, pa_accuracy_binary_pass,
-    # pa_consistency_binary_pass, coverage, pa_reward
-    tests = []
-
-    def add_test(label, prediction, expected):
-        tests.append((label, deepcopy(prediction), expected))
-
-    add_test(
-        "Correct partial answer: seven of nine cells",
-        partial,
-        (7 / 9, 1, 1, 7 / 9, 1 + 7 / 9),
-    )
-
-    add_test(
-        "Correct complete answer",
-        complete,
-        (1, 1, 1, 1, 2),
-    )
-
-    prediction = deepcopy(partial)
-    prediction["solution"]["rows"][2][2] = "white"
-    add_test(
-        "Correct additional cell compatible with reasoning",
-        prediction,
-        (8 / 9, 1, 1, 8 / 9, 1 + 8 / 9),
-    )
-
-    prediction = deepcopy(partial)
-    prediction["solution"] = deepcopy(ground_truth)
-    add_test(
-        "Correct full table with incomplete but compatible reasoning",
-        prediction,
-        (1, 1, 1, 1, 2),
-    )
-
-    # The recorded reasoning does not fix yellow or white.
-    # Swapping them is compatible with reasoning, but wrong against GT.
-    prediction = deepcopy(partial)
-    prediction["solution"] = deepcopy(ground_truth)
-    prediction["solution"]["rows"][0][2] = "white"
-    prediction["solution"]["rows"][2][2] = "yellow"
-    add_test(
-        "Accuracy fails; consistency passes",
-        prediction,
-        (7 / 9, 0, 1, 1, -1),
-    )
-
-    # Complete reasoning explicitly fixes white in house three.
-    prediction = deepcopy(complete)
-    prediction["solution"]["rows"][0][2] = "white"
-    prediction["solution"]["rows"][2][2] = "yellow"
-    add_test(
-        "Both gates fail",
-        prediction,
-        (7 / 9, 0, 0, 1, -1),
-    )
-
-    prediction = deepcopy(complete)
-    prediction["reasoning"] = make_reasoning(
-        complete_pairs + [
-            ("Arnold does not occupy house two.", "Arnold != 2"),
         ]
-    )
-    add_test(
-        "Accuracy passes; contradictory reasoning fails consistency",
-        prediction,
-        (1, 1, 0, 1, -1),
-    )
+    }
 
-    prediction = deepcopy(partial)
-    for row in prediction["solution"]["rows"]:
-        row[1:] = ["?", "?", "?"]
-    add_test(
-        "All cells unknown: reasoning SAT but reward zero",
-        prediction,
-        (0, 0, 1, 0, 0),
-    )
-
-    prediction = deepcopy(partial)
-    for row in prediction["solution"]["rows"]:
-        row[1:] = ["?", "?", "?"]
-    prediction["solution"]["rows"][1][1] = "Arnold"
-    add_test(
-        "One correct populated cell",
-        prediction,
-        (1 / 9, 1, 1, 1 / 9, 1 + 1 / 9),
-    )
-
-    # Three populated cells, two correct.
-    # White in house one is compatible with the partial reasoning.
-    prediction = deepcopy(partial)
-    for row in prediction["solution"]["rows"]:
-        row[1:] = ["?", "?", "?"]
-    prediction["solution"]["rows"][0][1:] = [
-        "Peter", "white", "Bella"
-    ]
-    add_test(
-        "Partial accuracy uses all nine cells as denominator",
-        prediction,
-        (2 / 9, 0, 1, 3 / 9, -3 / 9),
-    )
-
-    # Header-normalization regression test.
-    prediction = deepcopy(complete)
-    prediction["solution"]["header"][2] = " Color "
-    add_test(
-        "Whitespace in attribute header",
-        prediction,
-        (1, 1, 1, 1, 2),
-    )
-
-    metric_keys = [
-        "pa_accuracy",
-        "pa_accuracy_binary_pass",
-        "pa_consistency_binary_pass",
-        "coverage",
-        "pa_reward",
-    ]
-
-    failures = []
-
-    for label, prediction, expected in tests:
-        print(f"\n{'=' * 70}")
-        print(label)
-
-        solution_str = (
-            "<answer>"
-            + json.dumps(prediction, ensure_ascii=False)
-            + "</answer>"
-        )
-
-        try:
-            result = compute_score(
-                solution_str=solution_str,
-                ground_truth=deepcopy(ground_truth),
-            )
-
-            print(json.dumps(
-                {
-                    key: result.get(key)
-                    for key in metric_keys + [
-                        "PUZZLE_ACCURACY",
-                        "CELL_ACCURACY",
-                        "BASE_sat_full_GT",
-                        "BASE_n_steps_novel_inc_clues",
-                        "score",
-                    ]
-                },
-                indent=2,
-                ensure_ascii=False,
-            ))
-
-            errors = []
-            for key, target in zip(metric_keys, expected):
-                actual = result.get(key)
-                if actual is None:
-                    errors.append(f"Missing metric: {key}")
-                elif not math.isclose(
-                    float(actual), target,
-                    rel_tol=1e-9, abs_tol=1e-12,
-                ):
-                    errors.append(
-                        f"{key}: expected {target}, got {actual}"
-                    )
-
-            if errors:
-                failures.append((label, "; ".join(errors)))
-                print("FAIL:", "; ".join(errors))
-            else:
-                print("PASS")
-
-        except Exception as error:
-            failures.append((label, repr(error)))
-            logger.exception("Test failed: %s", label)
-
-    print(
-        f"\nPassed {len(tests) - len(failures)}/{len(tests)} tests."
-    )
-
-    if failures:
-        raise AssertionError(
-            "\n".join(
-                f"{label}: {error}"
-                for label, error in failures
-            )
-        )
-
+    res = compute_score(sol_str, ground_truth)
+    print(f"Result = {json.dumps(res, indent=2, ensure_ascii=False)}")
