@@ -19,12 +19,10 @@ import numpy as np
 from typing import Dict, Any, List, Tuple, Optional
 import re
 
-
 from verl.utils.reward_score.z3_reasoning_validator_v13_gt_solve_v9 import solve_and_validate_payload
 from verl.utils.reward_score.z3_reasoning_validator_v13_gt_solve_v9 import normalize_header, normalize_months_in_rows
 from verl.utils.reward_score.check_interleved_format import check_interleaved_reasoning
 from verl.utils.reward_score.z3_reasoning_vs_solution_verifier_v2 import verify_solution_two_step
-
 
 os.environ.setdefault("CLUE_TIMEOUT_S", "3.0")
 os.environ.setdefault("Z3_TIMEOUT_S", "1.5")
@@ -43,12 +41,12 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
-
+#pid_to_puzzle_dic_file = '/export/alt-insight/HF_cache/ZebraLogic/pid_to_puzzle_dic.json'
 pid_to_puzzle_dic_file = os.environ.get("PUZZLE_DIC_PATH", "/export/alt-insight/HF_cache/ZebraLogic/pid_to_puzzle_dic.json")
 
-with open(pid_to_puzzle_dic_file, "r", encoding="utf-8") as f:
-    pid_to_puzzle_dic = json.load(f)   # this is a dict (if JSON root is an object)
 
+with open(pid_to_puzzle_dic_file, "r", encoding="utf-8") as f:
+    pid_to_puzzle_dic = json.load(f)  # this is a dict (if JSON root is an object)
 
 
 def parse_answer_tag(solution_str: str) -> Optional[str]:
@@ -248,8 +246,6 @@ def _safe_bool(x: Any) -> Optional[bool]:
     if x is False:
         return False
     return None
-
-
 
 
 def puzzle_and_cell_accuracy(
@@ -608,14 +604,19 @@ def extract_reasoning_and_solution(solution_str: str):
     if answer_content:
         parsed = _try_parse_first_json_obj(answer_content)
         if parsed is not None:
-            return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution", None), parsed.get("attribute_values", None), parsed.get("n_houses", None), "success_answer_tag"
+            return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution",
+                                                                                                  None), parsed.get(
+                "attribute_values", None), parsed.get("n_houses", None), "success_answer_tag"
         return None, None, None, None, None, "answer_tag_json_error"
 
     parsed = _try_parse_first_json_obj(solution_str)
     if parsed is not None:
-        return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution", None), parsed.get("attribute_values", None), parsed.get("n_houses", None), "success_direct_json"
+        return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution",
+                                                                                              None), parsed.get(
+            "attribute_values", None), parsed.get("n_houses", None), "success_direct_json"
 
     return None, None, None, None, None, "parsing_failed"
+
 
 def normalize_ground_truth(ground_truth: dict) -> dict:
     """
@@ -637,7 +638,6 @@ def normalize_ground_truth(ground_truth: dict) -> dict:
     return {"header": header_list, "rows": rows_list}
 
 
-
 def append_jsonl_pretty(filepath, record):
     """
     Appends ONE JSON object to a .jsonl file.
@@ -649,11 +649,10 @@ def append_jsonl_pretty(filepath, record):
     pretty = json.dumps(record, indent=2, ensure_ascii=False)
 
     # Collapse into a single line while keeping spacing readable
-    #one_line = "".join(pretty.splitlines())
+    # one_line = "".join(pretty.splitlines())
 
     with open(filepath, "a", encoding="utf-8") as f:
         f.write(pretty + "\n")
-
 
 
 def _append_jsonl(path: str, record: Dict[str, Any]) -> None:
@@ -661,7 +660,9 @@ def _append_jsonl(path: str, record: Dict[str, Any]) -> None:
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
+
 from typing import Any, Dict, List, Optional, Tuple
+
 
 def _to_py_list(x: Any):
     # Convert numpy arrays (and similar) to python lists safely
@@ -672,6 +673,7 @@ def _to_py_list(x: Any):
     except Exception:
         pass
     return x
+
 
 def normalize_table(t: Any) -> Optional[Dict[str, Any]]:
     """
@@ -720,6 +722,7 @@ def normalize_table(t: Any) -> Optional[Dict[str, Any]]:
         "rows": norm_rows,
     }
 
+
 def compute_score(
         solution_str,
         ground_truth,
@@ -745,7 +748,7 @@ def compute_score(
         total_epochs = int(os.getenv("TOTAL_EPOCH", "100"))
         switch_epoch = int(os.environ.get("SWITCH_EPOCH", "25"))
         feedback_path = os.path.join(os.environ.get("PUZZLE_FEEDBACK_PATH", "./"), f"jobid_{job_id}")
-        #feedback_path = os.path.join(feedback_path, f"jobid_{job_id}_epoch_{str(epoch)}_feedback.jsonl")
+        # feedback_path = os.path.join(feedback_path, f"jobid_{job_id}_epoch_{str(epoch)}_feedback.jsonl")
 
         puzzle_id = ""
 
@@ -755,11 +758,9 @@ def compute_score(
         if puzzle_id is None and isinstance(meta, dict):
             puzzle_id = meta.get("id") or meta.get("puzzle_id")
 
-
-
         ground_truth = normalize_ground_truth(ground_truth)
         ground_truth = normalize_header(ground_truth)
-        #ground_truth = normalize_months_in_rows(ground_truth)
+        # ground_truth = normalize_months_in_rows(ground_truth)
         norm_pred = None
         cell_acc_score = 0.0
         puzzle_acc_score = 0.0
@@ -782,7 +783,6 @@ def compute_score(
         final_result["BASE_n_non_valid_contradiction"] = 0.0
         final_result["Normalizer"] = 0.0
 
-
         final_result["acc"] = 0.0
         final_result["PUZZLE_ACCURACY"] = 0.0
         final_result["CELL_ACCURACY"] = 0.0
@@ -792,7 +792,7 @@ def compute_score(
         final_result["reward_logged"] = 0.0
 
     except Exception as e:
-        #logger.exception(f"Failed to get puzzle id from extra_info: {e}")
+        # logger.exception(f"Failed to get puzzle id from extra_info: {e}")
         logger.error(f"Failed to get puzzle id from extra_info: {e}")
         final_result = {}
         payload = {}
@@ -817,7 +817,8 @@ def compute_score(
 
     parsing_reward = 0.0
     try:
-        syntactic_clues, parsed_reasoning, predicted_arrangement, attribute_values, n_houses, parse_status = extract_reasoning_and_solution(solution_str=solution_str)
+        syntactic_clues, parsed_reasoning, predicted_arrangement, attribute_values, n_houses, parse_status = extract_reasoning_and_solution(
+            solution_str=solution_str)
         if parse_status != "success_answer_tag":
             if os.environ.get("DEBUG_CODE", "0").lower() in ("1", "true", "yes"):
                 log_case("non_boxed_answer", solution_str, ground_truth, logger)
@@ -837,7 +838,7 @@ def compute_score(
         attribute_values = None
         syntactic_clues = None
         parsed_reasoning = None
-        #final_result["missed_data"] = 1.0
+        # final_result["missed_data"] = 1.0
 
     # ---------------- ACC ----------------
     if predicted_arrangement:
@@ -850,19 +851,19 @@ def compute_score(
 
             if norm_pred and norm_gt:
                 norm_pred = normalize_header(norm_pred)
-                #norm_pred = normalize_months_in_rows(norm_pred)
+                # norm_pred = normalize_months_in_rows(norm_pred)
                 cell_acc_score, puzzle_acc_score = _compute_acc_from_normalized(norm_pred, norm_gt)
                 # puzzle_acc_score, cell_acc_score = puzzle_and_cell_accuracy(norm_pred, norm_gt)
             else:
                 cell_acc_score = 1.0 if pred_conv == gt_conv else 0.0
                 puzzle_acc_score = 1.0 if pred_conv == gt_conv else 0.0
         except Exception as acc_error:
-            #print('Failed case prediction:', pred_conv)
-            #print()
-            #print('Failed case ground-truth:', gt_conv)
-            #print()
-            #logger.exception("Crash in ACC Scoring")
-            #logger.error(f"Error calculating ACC score: {acc_error}")
+            # print('Failed case prediction:', pred_conv)
+            # print()
+            # print('Failed case ground-truth:', gt_conv)
+            # print()
+            # logger.exception("Crash in ACC Scoring")
+            # logger.error(f"Error calculating ACC score: {acc_error}")
             cell_acc_score = 0.0
             puzzle_acc_score = 0.0
     # -----------------------
@@ -900,7 +901,7 @@ def compute_score(
         for src_key, dst_key in FINAL_BASE_KEYS_MAP.items():
             final_result[dst_key] = z3_out.get(
                 src_key,
-                MISSING_BASE_DEFAULTS[src_key],)
+                MISSING_BASE_DEFAULTS[src_key], )
 
     def _is_sat_check_failure(z3_out: dict) -> bool:
         """Return True if the Z3 solver failed its SAT check."""
@@ -914,26 +915,20 @@ def compute_score(
     ])
 
     if required_inputs_present:
-
-        S_steps_old_format = [
-            f"{key}: {value}"
-            for key, value in parsed_reasoning.items()
-            if re.fullmatch(r"S\d+", key)
-        ]
         payload = {
             "n_houses": n_houses,
             "attribute_values": attribute_values,
             "syntactic_clues": syntactic_clues,
-            "reasoning": S_steps_old_format,
+            "reasoning": parsed_reasoning,
             "ground_truth": ground_truth,
         }
 
         try:
-            z3_out = solve_and_validate_payload(payload, timeout_s=5.0, conflict_tolerant_clues=False,)
+            z3_out = solve_and_validate_payload(payload, timeout_s=5.0, conflict_tolerant_clues=False, )
             logger.debug("Z3 parse_status=%s", z3_out.get("parse_status"))
         except Exception:
             z3_out = dict(MISSING_BASE_DEFAULTS)
-            #logger.error("Crash while calculating Z3 score")
+            # logger.error("Crash while calculating Z3 score")
 
         if _is_sat_check_failure(z3_out):
             final_result["BASE_sat_full_GT"] = 0.0
@@ -950,19 +945,18 @@ def compute_score(
     # Format Reward
     # -----------------------
     format_ok = False
-    #if num_blocks==1 and parsed_reasoning:
+    # if num_blocks==1 and parsed_reasoning:
     if parsed_reasoning:
         try:
             format_ok = check_interleaved_reasoning(parsed_reasoning, n_houses=int(n_houses))
-            #print(parsed_reasoning)
-            #print(format_ok)
+            # print(parsed_reasoning)
+            # print(format_ok)
         except Exception:
-            #logger.error("Error computing format penalty..!")
+            # logger.error("Error computing format penalty..!")
             format_ok = False
     else:
         format_ok = False
-    #print('Format reward = {}'.format(format_ok))
-
+    # print('Format reward = {}'.format(format_ok))
 
     # ---------------------------
     # Reasoning + Clues vs Solution Validator
@@ -972,14 +966,12 @@ def compute_score(
     if syntactic_clues and predicted_arrangement and z3_out:
         try:
             list_novel_steps_inc_clues = z3_out.get("list_novel_steps_inc_clues", [])
-            reasoning_vs_sol_validate = verify_solution_two_step(syntactic_clues, list_novel_steps_inc_clues, predicted_arrangement)
+            reasoning_vs_sol_validate = verify_solution_two_step(syntactic_clues, list_novel_steps_inc_clues,
+                                                                 predicted_arrangement)
             consistency_score = reasoning_vs_sol_validate['reward']
         except Exception:
             consistency_score = 0
-    #print("Consistency score:", consistency_score)
-
-
-
+    # print("Consistency score:", consistency_score)
 
     # -----------------------
     # Reward components (safe defaults)
@@ -1008,7 +1000,7 @@ def compute_score(
                 format_reward = 1.0
             else:
                 format_reward = 0.0
-            #print("Format reward = {}".format(format_reward))
+            # print("Format reward = {}".format(format_reward))
 
             if sat_ok == 0.0:
                 reward = (
@@ -1033,24 +1025,21 @@ def compute_score(
                 # gate process reward by solution quality
                 reward = base_quality + float(puzzle_acc_score) * process_bonus
 
-            #if sat_ok == 0.0:
+            # if sat_ok == 0.0:
             #    reward = 0.2 * parsing_reward + 0.6 * float(puzzle_acc_score)
-            #else:
+            # else:
             #    #reward = (0.6 * float(puzzle_acc_score) + 0.4 * (n_novel_steps / normalizer) - 0.2 * (n_contradictions / normalizer) - 0.2 * format_penalty)
             #    #reward = 0.6 * float(puzzle_acc_score) + 0.4 * (n_novel_steps / normalizer) - 0.4 * (n_contradictions / normalizer) + 0.5 * format_reward + 0.5 * consistency_score
             #    #reward = 0.6 * float(puzzle_acc_score) + 0.1 * (n_novel_steps / normalizer) - 0.01 * (n_contradictions / normalizer) # + 0.5 * format_reward #- 0.4 * (n_contradictions / normalizer)  # + 0.5 * format_reward # + 0.5 * consistency_score
             #    reward = 0.2 * parsing_reward + 0.6 * float(puzzle_acc_score)  + 0.2 * float(cell_acc_score) + 0.4 * (n_novel_steps / normalizer) + 0.2 * format_reward + 0.4 * consistency_score
             #    #reward = (1.0 * float(puzzle_acc_score) - 0.4 * (n_contradictions / normalizer))
-        
-        
+
+
         else:
             reward = -0.5
 
-
-
-
-        #reward = 0.6 * float(puzzle_acc_score)
-        #normalizer = 0.0
+        # reward = 0.6 * float(puzzle_acc_score)
+        # normalizer = 0.0
 
         # -----------------------
         # Log / persist to final_result
@@ -1078,7 +1067,6 @@ def compute_score(
         final_result["epoch"] = epoch
         final_result["total_epochs"] = total_epochs
         final_result["reward_logged"] = reward
-
 
     if os.environ.get("VALID_STATUS", "0") == "1":
         feedback_path = os.path.join(feedback_path, f"jobid_{job_id}_epoch_{str(epoch)}_valid_feedback.jsonl")
@@ -1112,7 +1100,7 @@ def compute_score(
             example_ = {}
             example_["pid"] = puzzle_id
             example_["puzzle_text"] = pid_to_puzzle_dic[puzzle_id]
-            example_ ["z3_out"] = z3_out
+            example_["z3_out"] = z3_out
             example_["reasoning_vs_sol_validate"] = reasoning_vs_sol_validate
             example_["payload"] = payload
             example_["ground_truth"] = ground_truth
@@ -1132,8 +1120,8 @@ def compute_score(
         except Exception as e:
             logger.exception("Crash in Writing Feedback")
 
-    #os.environ["VALID_STATUS"] = "0"
-    #sorted_result = dict(sorted(final_result.items(), key=lambda x: x[0]))
+    # os.environ["VALID_STATUS"] = "0"
+    # sorted_result = dict(sorted(final_result.items(), key=lambda x: x[0]))
     return final_result
 
 
@@ -1141,10 +1129,8 @@ def pretty(x):
     print(json.dumps(x, indent=2, ensure_ascii=False))
 
 
-
-
 if __name__ == "__main__":
-    sol_str = """<answer>
+    sol_str = """```json
     {
         "n_houses": 3,
         "attribute_values": {
@@ -1159,70 +1145,33 @@ if __name__ == "__main__":
             "C4: Fred < Eric.",
             "C5: white == Meredith."
         ],
-        "reasoning": {
-            "NL1": "Clues 1 and 2 show that Arnold, who has the red favorite color, must occupy house 2.",
-            "S1": "Arnold == 2.",
-
-            "NL2": "Because Fred is somewhere to the left of Eric, Eric cannot occupy house 1.",
-            "S2": "Eric != 1.",
-
-            "NL3": "Arnold already occupies house 2, so Eric cannot occupy house 2 and therefore must occupy house 3.",
-            "S3": "Eric == 3.",
-
-            "PA1": {
-                "header": ["House", "Name", "Color", "Children"],
-                "rows": [
-                    ["1", "?", "?", "Bella"],
-                    ["2", "Arnold", "red", "?"],
-                    ["3", "Eric", "?", "?"]
-                ]
-            },
-
-            "NL4": "With Arnold in house 2 and Eric in house 3, the remaining person Peter must occupy house 1.",
-            "S4": "Peter == 1.",
-
-            "NL5": "Since Eric occupies house 3 and Fred must be somewhere to the left of Eric, Fred can only occupy house 1 or house 2.",
-            "S5": "Or(Fred == 1, Fred == 2).",
-
-            "NL6": "Bella already occupies house 1, so child uniqueness forces Fred to occupy house 2.",
-            "S6": "Fred == 2.",
-
-            "NL7": "With Bella in house 1 and Fred in house 2, the remaining child Meredith must occupy house 3.",
-            "S7": "Meredith == 3.",
-
-            "PA2": {
-                "header": ["House", "Name", "Color", "Children"],
-                "rows": [
-                    ["1", "Peter", "?", "Bella"],
-                    ["2", "Arnold", "red", "Fred"],
-                    ["3", "Eric", "?", "Meredith"]
-                ]
-            },
-
-            "NL8": "Clue 5 places white in the same house as Meredith, so white must occupy house 3.",
-            "S8": "white == 3.",
-
-            "NL9": "Red occupies house 2 and white occupies house 3, so color uniqueness forces yellow to occupy house 1.",
-            "S9": "yellow == 1."
-        },
-        "solution": {
-            "header": ["House", "Name", "Color", "Children"],
-            "rows": [
-                ["1", "Peter", "yellow", "Bella"],
-                ["2", "Arnold", "red", "Fred"],
-                ["3", "Eric", "white", "Meredith"]
-            ]
-        }
+        "reasoning": [
+            "I am NL",
+            "S1: Or(eric ==1, Eric ==2, Eric == 3).",
+            "I am NL.",
+            "S2: Not(Eric == 1).",
+            "I am NL",
+            "S3: Arnold == 2."
+        ],
+      "solution": {
+        "header": ["House", "Name", "Color", "Children"],
+        "rows": [
+          ["1", "Peter", "yellow", "Bella"],
+          ["2", "Arnold", "red", "Fred"],
+          ["3", "Eric", "white", "Meredith"]
+        ]
+      }
     }
-    </answer>"""
+    ```"""
 
     ground_truth = {
         "header": ["House", "Name", "Color", "Children"],
         "rows": [
             ["1", "Peter", "yellow", "Bella"],
             ["2", "Arnold", "red", "Fred"],
-            ["3", "Eric", "white", "Meredith"]
+            ["3", "Eric", "white", "Meredith"],
         ]
     }
+
     res = compute_score(sol_str, ground_truth)
-    print(f"Result = {json.dumps (res, indent=2, ensure_ascii=False)}")
+    print(f"Result = {json.dumps(res, indent=2, ensure_ascii=False)}")
