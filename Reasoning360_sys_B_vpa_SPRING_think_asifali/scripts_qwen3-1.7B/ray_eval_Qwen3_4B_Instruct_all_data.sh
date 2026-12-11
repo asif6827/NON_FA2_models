@@ -7,8 +7,8 @@
 #SBATCH --mem 256GB #amount of memory needed, default
 #SBATCH --output=./all_logs/%x-%j-slurm.out
 #SBATCH --error=./all_logs/%x-%j-slurm.err
-#SBATCH -A H200
-#SBATCH -q h200_qos
+#SBATCH -A H200_Collaborator
+#SBATCH -q H200_Collaborator_qos
 #SBATCH --mail-user=asif6827@gmail.com
 
 
