@@ -1036,7 +1036,7 @@ def compute_score(
 
 
         else:
-            reward = -0.5
+            reward = 0.0
 
         # reward = 0.6 * float(puzzle_acc_score)
         # normalizer = 0.0
