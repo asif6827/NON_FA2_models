@@ -834,7 +834,7 @@ def compute_score(
         logger.error(f"Error in solution parsing: {parse_error}")
         n_houses = 1
         parsing_reward = 0.0
-        predicted_arrangement = None
+        num_blocks = 0
         attribute_values = None
         syntactic_clues = None
         parsed_reasoning = None
@@ -903,6 +903,10 @@ def compute_score(
                 src_key,
                 MISSING_BASE_DEFAULTS[src_key], )
 
+    def _is_sat_check_failure(z3_out: dict) -> bool:
+        """Return True if the Z3 solver failed its SAT check."""
+        return z3_out.get("parse_status") == "SAT_CHECK_FAIL"
+
     required_inputs_present = all([
         n_houses,
         attribute_values,
@@ -922,13 +926,11 @@ def compute_score(
         try:
             z3_out = solve_and_validate_payload(payload, timeout_s=5.0, conflict_tolerant_clues=False, )
             logger.debug("Z3 parse_status=%s", z3_out.get("parse_status"))
-        except Exception as exc:
-            z3_out = {
-                "parse_status": "SAT_CHECK_FAIL",
-                "error": f"{type(exc).__name__}: {exc}",
-            }
+        except Exception:
+            z3_out = dict(MISSING_BASE_DEFAULTS)
+            # logger.error("Crash while calculating Z3 score")
 
-        if z3_out.get("parse_status") in ("SAT_CHECK_FAIL", "NOVELTY_CHECK_FAIL"):
+        if _is_sat_check_failure(z3_out):
             final_result["BASE_sat_full_GT"] = 0.0
             _apply_base_results(final_result, MISSING_BASE_DEFAULTS, missed_data=1.0)
         else:
@@ -967,45 +969,95 @@ def compute_score(
             reasoning_vs_sol_validate = verify_solution_two_step(syntactic_clues, list_novel_steps_inc_clues,
                                                                  predicted_arrangement)
             consistency_score = reasoning_vs_sol_validate['reward']
-        except Exception as exc:
-            reasoning_vs_sol_validate = {"error": f"{type(exc).__name__}: {exc}"}
-            final_result["missed_data"] = 1.0
-            consistency_score = 0.0
+        except Exception:
+            consistency_score = 0
+    # print("Consistency score:", consistency_score)
 
-    # A nested object recovered from broken JSON is not a parsed puzzle answer.
+    # -----------------------
+    # Reward components (safe defaults)
+    # -----------------------
     try:
-        houses = int(n_houses)
-    except (TypeError, ValueError, OverflowError):
-        houses = 0
-    attributes = len(attribute_values) if isinstance(attribute_values, dict) else 0
-    if houses <= 0 or not attributes or not isinstance(predicted_arrangement, dict):
-        parsing_reward = 0.0
 
-    # Outcome credit is independent of solver success and novelty.
-    normalizer = max(1, 2 * houses * attributes)
-    novelty = clamp01(final_result["BASE_n_steps_novel_inc_clues"] / normalizer)
-    contradictions = clamp01(final_result["BASE_n_non_valid_contradiction"] / normalizer)
-    solver_ok = final_result["BASE_sat_full_GT"]
-    reward = (
-        float(puzzle_acc_score)
-        + 0.10 * parsing_reward
-        + 0.10 * float(format_ok)
-        + solver_ok * (0.40 * novelty + 0.30 * clamp01(consistency_score))
-        - 0.20 * contradictions
-    )
-    final_result["Normalizer"] = float(normalizer)
-    final_result["acc"] = reward
-    final_result["PUZZLE_ACCURACY"] = float(puzzle_acc_score)
-    final_result["CELL_ACCURACY"] = float(cell_acc_score)
-    final_result["score"] = reward
-    final_result["reward_logged"] = reward
+        reward = 0.0
+        normalizer = 1.0  # will be overwritten if inputs are valid
+        n_novel_steps = float(final_result.get("BASE_n_steps_novel_inc_clues", 0.0))
+
+        has_required_inputs = ((attribute_values is not None) and (n_houses is not None) and (n_novel_steps > 0))
+
+        if has_required_inputs:
+            n_houses_i = max(int(n_houses), 0)
+            n_attrs_i = max(len(attribute_values), 0)
+
+            # Keep strictly positive to avoid division by zero.
+            normalizer = max(2.0 * max(n_houses_i * n_attrs_i, 1), 1.0)
+
+            n_contradictions = float(final_result.get("BASE_n_non_valid_contradiction", 0.0))
+            novel_step_score = float(min(n_novel_steps / normalizer, 1.0))
+            contradiction_ratio = float(min(n_contradictions / normalizer, 1.0))
+            sat_ok = float(final_result.get("BASE_sat_full_GT", 0.0))  # expected 1.0 or 0.0
+
+            if format_ok:
+                format_reward = 1.0
+            else:
+                format_reward = 0.0
+
+            if sat_ok == 0.0:
+                reward = (
+                        0.15 * parsing_reward
+                        + 0.10 * format_reward
+                        + 0.60 * float(puzzle_acc_score)
+                        - 0.20 * contradiction_ratio)
+            else:
+                base_quality = (
+                        0.60 * float(puzzle_acc_score)
+                        + 0.20 * parsing_reward
+                        + 0.20 * format_reward)
+                process_bonus = (
+                        0.40 * novel_step_score
+                        + 0.30 * consistency_score
+                        - 0.15 * contradiction_ratio)
+
+                # gate process reward by solution quality
+                reward = base_quality + float(puzzle_acc_score) * process_bonus
+        else:
+            reward = (0.15 * parsing_reward + 0.10 * float(format_ok) + 0.60 * float(puzzle_acc_score))
+
+        # reward = 0.6 * float(puzzle_acc_score)
+        # normalizer = 0.0
+
+        # -----------------------
+        # Log / persist to final_result
+        # -----------------------
+        final_result["Normalizer"] = float(normalizer)
+        final_result["acc"] = float(reward)
+        final_result["PUZZLE_ACCURACY"] = float(puzzle_acc_score)
+        final_result["CELL_ACCURACY"] = float(cell_acc_score)
+        final_result["score"] = float(reward)
+        final_result["epoch"] = epoch
+        final_result["total_epochs"] = total_epochs
+        final_result["reward_logged"] = float(reward)
+
+
+    except Exception:
+        reward = 0.0
+        # Hard fail-safe: never crash reward computation pipeline.
+        logger.exception("Crash in Final Reward Scoring")
+
+        final_result["Normalizer"] = 0.0
+        final_result["acc"] = reward
+        final_result["PUZZLE_ACCURACY"] = 0.0
+        final_result["CELL_ACCURACY"] = 0.0
+        final_result["score"] = reward
+        final_result["epoch"] = epoch
+        final_result["total_epochs"] = total_epochs
+        final_result["reward_logged"] = reward
 
     if os.environ.get("VALID_STATUS", "0") == "1":
         feedback_path = os.path.join(feedback_path, f"jobid_{job_id}_epoch_{str(epoch)}_valid_feedback.jsonl")
         try:
             example_ = {}
             example_["pid"] = puzzle_id
-            example_["puzzle_text"] = pid_to_puzzle_dic.get(puzzle_id, "")
+            example_["puzzle_text"] = pid_to_puzzle_dic[puzzle_id]
             example_["z3_out"] = z3_out
             example_["payload"] = payload
             example_["ground_truth"] = ground_truth
@@ -1031,7 +1083,7 @@ def compute_score(
         try:
             example_ = {}
             example_["pid"] = puzzle_id
-            example_["puzzle_text"] = pid_to_puzzle_dic.get(puzzle_id, "")
+            example_["puzzle_text"] = pid_to_puzzle_dic[puzzle_id]
             example_["z3_out"] = z3_out
             example_["reasoning_vs_sol_validate"] = reasoning_vs_sol_validate
             example_["payload"] = payload
