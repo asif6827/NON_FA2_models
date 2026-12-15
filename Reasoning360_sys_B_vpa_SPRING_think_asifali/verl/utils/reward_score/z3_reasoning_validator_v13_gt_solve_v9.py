@@ -1228,6 +1228,7 @@ def solve_and_validate_payload(payload: Dict[str, Any], *, timeout_s: float = 2.
         report["gt_solution_details"] = {}
         report["base_sat_full_GT"] = 0.0
         report["parse_status"] = "SAT_CHECK_FAIL"
+        report["error"] = f"{type(e).__name__}: {e}"
 
     if report["base_sat_full_GT"]:
         try:
@@ -1263,6 +1264,7 @@ def solve_and_validate_payload(payload: Dict[str, Any], *, timeout_s: float = 2.
             report["list_novel_steps_inc_clues"] = []
             report["n_non_valid_contradiction"] = 0
             report["parse_status"] = "NOVELTY_CHECK_FAIL"
+            report["error"] = f"{type(dis_Error).__name__}: {dis_Error}"
 
     return report
 
