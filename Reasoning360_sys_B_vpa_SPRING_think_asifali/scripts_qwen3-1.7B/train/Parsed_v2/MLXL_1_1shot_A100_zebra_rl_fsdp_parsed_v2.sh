@@ -1,12 +1,12 @@
 #!/bin/bash -l
 
-#SBATCH -J MTMT-B-v29-A100 #job name
+#SBATCH -J MLXL-B-v29-A100-Qwen3-1.7B-SPRING-think-PA #job name
 #SBATCH -p gpu-A100 # queue used
 #SBATCH --gres gpu:4 #number of gpus needed, default is 1
 #SBATCH -c 128  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
-#SBATCH --output=./all_logs/%j-%x.out
-#SBATCH --error=./all_logs/%j-%x.err
+#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_think_asifali/all_logs/%j-%x.out
+#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_think_asifali/all_logs/%j-%x.err
 #SBATCH -A A100
 #SBATCH -q a100_qos
 #SBATCH --mail-user=asif6827@gmail.com
@@ -14,40 +14,49 @@
 
 module load cuda12.4/toolkit
 nvidia-smi
-source activate Reasoning360
+source activate zebrapuzzles
 
 export CUDA_VISIBLE_DEVICES=0,1,2,3
 unset ROCR_VISIBLE_DEVICES
 
 #### MY Parameters
 export USE_Thinking=1
-#export TRANSFORMERS_CACHE="/export/home/asifali/HF_cache"
-export HF_HOME="/export/home/asifali/HF_cache"
-export HF_DATASETS_CACHE="/export/home/asifali/HF_cache"
+#export TRANSFORMERS_CACHE="/export/alt-insight/HF_cache"
+export HF_HOME="/export/alt-insight/HF_cache"
+export HF_DATASETS_CACHE="/export/alt-insight/HF_cache"
 
-#export RAY_TMPDIR="/export/home/asifali/HF_cache/RAY_TMP"
+#export RAY_TMPDIR="/export/alt-insight/HF_cache/RAY_TMP"
 #mkdir -p RAY_TMPDIR
 
 # ===============================
 # Force ALL temp/cache off /tmp
 # ===============================
 
-# Use /var/tmp instead of /tmp
-LOCAL_BASE="/var/tmp/$USER"
-
+# temp dirs (your existing block)
+LOCAL_BASE="/var/tmp/$USER/${SLURM_JOB_ID}"
 export RAY_TMPDIR="$LOCAL_BASE/ray"
 export TMPDIR="$LOCAL_BASE/tmp"
 export TMP="$TMPDIR"
 export TEMP="$TMPDIR"
-
 mkdir -p "$RAY_TMPDIR" "$TMPDIR"
-chmod 700 "$RAY_TMPDIR" "$TMPDIR"
-
+chmod 700 "$LOCAL_BASE" "$RAY_TMPDIR" "$TMPDIR"
 export RAY_DISABLE_DASHBOARD=1
 
+# ensure we don't connect to an old cluster
+unset RAY_ADDRESS RAY_HEAD_IP RAY_PORT
 
+# run-once guard (pick one)
+if [[ "${SLURM_LOCALID:-0}" != "0" ]]; then
+  echo "Skipping on SLURM_LOCALID=${SLURM_LOCALID}"
+  exit 0
+fi
 
+# cleanup only once (same process)
+${CONDA_BIN_PATH}ray stop -f || true
+sleep 3
 
+ulimit -n 1048576 2>/dev/null || true
+echo "NOFILE=$(ulimit -n)"
 
 # ==================== All INPUTS =================================
 TRAIN_TEMP=$1
@@ -68,21 +77,20 @@ ACC_W=$ACC_W, Z3_W=$Z3_W, EPOCH_SWITCH=$SWITCH_EPOCH SYSTEM_NAME=$SYSTEM_NAME EV
 
 # ===============================================================
 #SYSTEM_NAME="Reasoning360_sys_B_v2"
-export PYTHONPATH="/export/home/asifali/NON_FA2_models/${SYSTEM_NAME}:${PYTHONPATH:-}"
+export PYTHONPATH="${SLURM_SUBMIT_DIR:-$PWD}:${PYTHONPATH:-}"
 echo "Python Path = ${PYTHONPATH}"
 
 
 # =================== User-Configurable Settings ===================
 # --- Execution Environment ---
 NUM_GPUS=4 # Set the number of GPUs to use on this node
-gpu_memory_utilization=0.80
+gpu_memory_utilization=0.7
 # --- Resuming & Logging ---
 RESUME_CKPT_DIR_NAME=""  # Fill in the W&B experiment name to resume from, otherwise leave empty to start from scratch
-WANDB_PROJECT="Sys_B_Asif_Qwen3_4B_MTMT_1_1shot_A100_v1" # Your wandb project name
+WANDB_PROJECT="Sys_B_v1_Qwen3_1p7B_MLXL_1_1shot_A100" # Your wandb project name
 
 # --- External Services ---
 export STEM_LLM_JUDGE_URL="<STEM_LLM_JUDGE_URL>"  # Optional: Fill in the llm-as-judge hosted URL for 'STEM' domain evaluation
-export WANDB_API_KEY="64305b88cc27033d4132d6ce147ecce132e6955d"
 
 # =================== Environment Setup ===================
 #export NCCL_NVLS_ENABLE=1
@@ -91,7 +99,6 @@ export WANDB_API_KEY="64305b88cc27033d4132d6ce147ecce132e6955d"
 #export CUDA_LAUNCH_BLOCKING=0
 #export NCCL_DEBUG=WARN
 #export CUDA_DEVICE_MAX_CONNECTIONS=1
-
 
 export NCCL_DEBUG=INFO
 export NCCL_DEBUG_SUBSYS=INIT,GRAPH
@@ -103,7 +110,6 @@ unset CUDA_LAUNCH_BLOCKING
 unset CUDA_DEVICE_MAX_CONNECTIONS
 # ==============================================================
 
-
 export TOKENIZERS_PARALLELISM=true
 export TRANSFORMERS_OFFLINE=1
 export TRANSFORMERS_NO_TORCHVISION=1
@@ -113,7 +119,7 @@ export PYTHONUNBUFFERED=1
 export HYDRA_FULL_ERROR=1
 export VLLM_USE_V1=1
 
-unset LD_LIBRARY_PATH
+#unset LD_LIBRARY_PATH
 export DEBUG_CODE=0
 export USE_NL=0 # Using NL Prompts
 export TEST_SCORE_METHOD='gt'
@@ -131,19 +137,17 @@ export SWITCH_EPOCH=${SWITCH_EPOCH}
 
 # =================== Model ===================
 #BASE_MODEL=Qwen/Qwen2.5-1.5B-Instruct
-#BASE_MODEL=/export/home/asifali/HF_cache/Qwen2.5-7B-Instruct
-#BASE_MODEL=/export/home/asifali/HF_cache/Qwen2.5-1.5B-Instruct
-BASE_MODEL=/export/home/asifali/HF_cache/Qwen3-4B-Thinking-2507
-#BASE_MODEL=/export/home/asifali/HF_cache/Qwen3-1.7B
+#BASE_MODEL=/export/alt-insight/HF_cache/Qwen2.5-7B-Instruct
+#BASE_MODEL=/export/alt-insight/HF_cache/Qwen2.5-1.5B-Instruct
+BASE_MODEL=/export/alt-insight/HF_cache/Qwen3-1.7B
 MODEL_NAME=$(basename "$BASE_MODEL" | tr -s ' ' '_' | tr -d -c '[:alnum:]_')
 MODEL_NAME=$(echo "$MODEL_NAME" | tr '[:upper:]' '[:lower:]')
-#BASE_MODEL=/export/home/asifali/HF_cache/Qwen3-1.7B
 
-export REWARD_LOG_PATH=/export/home/asifali/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
-SHARED_DATA_PATH=/export/home/asifali/HF_cache/${DATA_PATH}
-VALID_GENERATION_PATH=/export/home/asifali/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
-export PUZZLE_FEEDBACK_PATH=/export/home/asifali/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
-export PUZZLE_DIC_PATH=/export/home/asifali/HF_cache/ZebraLogic/pid_to_puzzle_dic.json
+export REWARD_LOG_PATH=/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
+SHARED_DATA_PATH=/export/alt-insight/HF_cache/${DATA_PATH}
+VALID_GENERATION_PATH=/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
+export PUZZLE_FEEDBACK_PATH=/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
+export PUZZLE_DIC_PATH=/export/alt-insight/HF_cache/ZebraLogic/pid_to_puzzle_dic.json
 
 
 
@@ -156,10 +160,10 @@ TEST_DATA_DIR=${SHARED_DATA_PATH}/test
 
 
 ### Logic (train)
-zebra_train_path=${TRAIN_DATA_DIR}/logic_our_zebra_puzzle_new_reward_168.parquet
+zebra_train_path=${TRAIN_DATA_DIR}/logic_our_zebra_puzzle_new_reward_300.parquet
 
 ### Logic (test)
-zebralogic_test_path=${TEST_DATA_DIR}/logic_our_zebra_puzzle_new_reward_test_112.parquet
+zebralogic_test_path=${TEST_DATA_DIR}/logic_our_zebra_puzzle_new_reward_test_700.parquet
 
 
 train_files="['${zebra_train_path}']"  # Use math as example, add to more tasks as needed
@@ -172,18 +176,18 @@ if [[ -n "$RESUME_CKPT_DIR_NAME" ]]; then
     WANDB_EXPERIMENT_NAME="$RESUME_CKPT_DIR_NAME"
 else
     TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-    WANDB_EXPERIMENT_NAME="single-node-${TIMESTAMP}-${BASE_MODEL##*/}"
+    WANDB_EXPERIMENT_NAME="job-id-${SLURM_JOB_ID}-time-${TIMESTAMP}-${BASE_MODEL##*/}"
 fi
 
 # =================== Ray Start (Single Node) ===================
 # Stop any previous Ray instances
-${CONDA_BIN_PATH}ray stop -f
+#${CONDA_BIN_PATH}ray stop -f
 
 # Start a new Ray cluster on the local machine
 # The number of CPUs is often best left for Ray to determine automatically.
 echo "Starting Ray on the local node with ${NUM_GPUS} GPUs..."
 #${CONDA_BIN_PATH}ray start --head --num-gpus ${NUM_GPUS} --include-dashboard=True --dashboard-port 8265
-${CONDA_BIN_PATH}ray start --head --num-gpus ${NUM_GPUS} --include-dashboard=False --dashboard-port 8265
+${CONDA_BIN_PATH}ray start --head --temp-dir="$RAY_TMPDIR" --num-gpus ${NUM_GPUS} --include-dashboard=False --dashboard-port 8265
 sleep 5
 
 
@@ -195,15 +199,15 @@ adv_estimator=grpo
 
 use_kl_in_reward=False
 kl_coef=0.0
-use_kl_loss=True
-kl_loss_coef=0.01
+use_kl_loss=False
+kl_loss_coef=0.0
 
 
 clip_ratio_low=0.2
 clip_ratio_high=0.2
 
 max_prompt_length=$((1024 * 8))
-max_response_length=$((1024 * 4))
+max_response_length=${MAX_RESPONSE_LENGTH:-8192}
 enable_overlong_buffer=False
 overlong_buffer_len=$((1024 * 4))
 overlong_penalty_factor=1.0
@@ -221,11 +225,10 @@ max_num_gen_batches=10
 #train_prompt_mini_bsz=4  # model grad update batchsize
 
 
-train_prompt_bsz=168  # on-policy model update batchsize: train_prompt_bsz * rollout.n
+train_prompt_bsz=100  # on-policy model update batchsize: train_prompt_bsz * rollout.n
 gen_prompt_bsz=$((train_prompt_bsz * 1))
 n_resp_per_prompt=8
-train_prompt_mini_bsz=14  # model grad update batchsize
-
+train_prompt_mini_bsz=20  # model grad update batchsize
 
 
 
@@ -262,6 +265,8 @@ python -m recipe.dapo.main_dapo \
     algorithm.filter_groups.max_num_gen_batches=${max_num_gen_batches} \
     data.train_files="$train_files" \
     data.val_files="$test_files" \
+    +data.qwen3_enable_thinking=true \
+    data.filter_overlong_prompts=true \
     data.prompt_key=prompt \
     data.truncation='right' \
     data.max_prompt_length=${max_prompt_length} \
@@ -305,6 +310,7 @@ python -m recipe.dapo.main_dapo \
     actor_rollout_ref.rollout.enable_chunked_prefill=True \
     actor_rollout_ref.rollout.max_num_batched_tokens=${infer_ppo_max_token_len} \
     actor_rollout_ref.rollout.max_num_seqs=${gen_max_num_seqs} \
+    actor_rollout_ref.rollout.enforce_eager=False \
     actor_rollout_ref.rollout.temperature=${TRAIN_TEMP} \
     actor_rollout_ref.rollout.top_p=${top_p} \
     actor_rollout_ref.rollout.top_k=${top_k} \
@@ -327,12 +333,15 @@ python -m recipe.dapo.main_dapo \
     reward_model.overlong_buffer.penalty_factor=${overlong_penalty_factor} \
     trainer.logger=['console'] \
     trainer.project_name=${WANDB_PROJECT} \
+    trainer.system_name=${SYSTEM_NAME} \
     trainer.experiment_name=${WANDB_EXPERIMENT_NAME} \
     trainer.val_before_train=True \
     trainer.n_gpus_per_node=${NUM_GPUS} \
     trainer.nnodes=1 \
-    trainer.save_freq=200 \
     trainer.test_freq=${TEST_FREQUENCY} \
+    trainer.save_freq=1 \
+    trainer.max_actor_ckpt_to_keep=1 \
+    trainer.max_critic_ckpt_to_keep=1 \
     trainer.total_epochs=${EPOCH} \
     trainer.log_val_generations=127 \
     trainer.resume_mode=auto \
