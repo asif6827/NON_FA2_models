@@ -1035,10 +1035,10 @@ def compute_score(
             #    #reward = (1.0 * float(puzzle_acc_score) - 0.4 * (n_contradictions / normalizer))
 
 
-        elif puzzle_acc_score:
-            reward = (0.15 * parsing_reward + 0.10 * float(format_ok) + 0.60 * float(puzzle_acc_score))
         else:
-            reward = -0.5
+            reward = (0.15 * parsing_reward + 0.10 * float(format_ok) + 0.60 * float(puzzle_acc_score))
+        #else:
+        #    reward = 0.0
 
         # reward = 0.6 * float(puzzle_acc_score)
         # normalizer = 0.0

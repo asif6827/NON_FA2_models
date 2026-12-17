@@ -1019,10 +1019,10 @@ def compute_score(
 
                 # gate process reward by solution quality
                 reward = base_quality + float(puzzle_acc_score) * process_bonus
-        elif puzzle_acc_score:
-            reward = (0.15 * parsing_reward + 0.10 * float(format_ok) + 0.60 * float(puzzle_acc_score))
         else:
-            reward = -0.5
+            reward = (0.15 * parsing_reward + 0.10 * float(format_ok) + 0.60 * float(puzzle_acc_score))
+        #else:
+        #    reward = -0.5
 
         # reward = 0.6 * float(puzzle_acc_score)
         # normalizer = 0.0
