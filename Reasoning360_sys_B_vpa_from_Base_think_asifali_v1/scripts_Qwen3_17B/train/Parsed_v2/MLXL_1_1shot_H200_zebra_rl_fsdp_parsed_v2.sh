@@ -2,7 +2,7 @@
 
 #SBATCH -J MLXL-B-vpa-H200-Qwen3-1.7B-from-base-think-asifali-v1
 #SBATCH -p gpu-H200 # queue used
-#SBATCH --exclude=crirdchpxd001,crirdchpxd002,crirdchpxd003,crirdchpxd005
+#SBATCH --exclude=crirdchpxd005
 #SBATCH --gres gpu:4 #number of gpus needed, default is 1
 #SBATCH -c 128  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
@@ -208,7 +208,7 @@ clip_ratio_low=0.2
 clip_ratio_high=0.2
 
 max_prompt_length=$((1024 * 8))
-max_response_length=${MAX_RESPONSE_LENGTH:-16384}
+max_response_length=${MAX_RESPONSE_LENGTH:-8192}
 enable_overlong_buffer=False
 overlong_buffer_len=$((1024 * 4))
 overlong_penalty_factor=1.0
