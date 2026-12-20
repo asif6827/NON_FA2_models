@@ -3,7 +3,7 @@
 #SBATCH -J MLXL-B-v29-A100-DeepSeek-R1-Distill-Qwen-1.5B-SPRING #job name
 #SBATCH -p gpu-A100 # queue used
 #SBATCH --gres gpu:2 #number of gpus needed, default is 1
-#SBATCH -c 128  #number of CPUs needed, default is 1
+#SBATCH -c 40  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
 #SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_deepseek_asifali/all_logs/%j-%x.out
 #SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_deepseek_asifali/all_logs/%j-%x.err
@@ -212,7 +212,7 @@ clip_ratio_low=0.2
 clip_ratio_high=0.2
 
 max_prompt_length=$((1024 * 8))
-max_response_length=${MAX_RESPONSE_LENGTH:-8192}
+max_response_length=${MAX_RESPONSE_LENGTH:-16384}
 enable_overlong_buffer=False
 overlong_buffer_len=$((1024 * 4))
 overlong_penalty_factor=1.0
