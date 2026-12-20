@@ -175,3 +175,6 @@ BKUP
 /Analysis_Reasoning/Input_Logs
 *.jsonl
 /ICML_tests
+
+# Qwen3-0.6B submission scripts
+!/submit_job_qwen3_06B_MLXL.sh

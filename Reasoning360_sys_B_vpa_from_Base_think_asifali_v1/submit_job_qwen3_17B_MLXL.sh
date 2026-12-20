@@ -3,6 +3,7 @@
 #echo " I am only this..!"
 
 #if false; then
+cd "$(dirname "$0")" || exit 1
 mkdir -p "/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_asifali_v1/all_logs" || exit 1
 
 ACRONYM="MLXL"
@@ -10,7 +11,7 @@ echo "Submitting Training job H200 + GT"
 TRAIN_TEMP_LIST=(0.8)
 TEST_TEMP_LIST=(0.0)
 SCORING_LIST=("gt")
-EPOCH_LIST=(150)
+EPOCH_LIST=(30)
 TEST_LIST=(3)
 ACC_W_LIST=(0.8)
 Z3_W_LIST=(0.2)
