@@ -51,3 +51,7 @@ mkdir -p ./all_logs
 
 echo "Data Processing script v_pa_v2 Running..!"
 sbatch ./data_preprocess/logic/v_pa_v2/data_preprocess_parsed_v_pa_v2.sh
+
+
+echo "Submitting DeepSeek preprocessing for v_pa_v1_ds"
+sbatch ./data_preprocess/logic/v_pa_v1_ds/data_preprocess_parsed_v_pa_v1_ds.sh
