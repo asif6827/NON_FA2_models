@@ -1152,7 +1152,8 @@ def compute_score(
         
         
         else:
-            reward = (0.15 * parsing_reward + 0.10 * float(format_ok) + 0.60 * float(pa_reward))
+            reward = 0.0
+            #reward = (0.15 * parsing_reward + 0.10 * float(format_ok) + 0.60 * float(pa_reward))
             #reward = 0.0
 
 
