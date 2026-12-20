@@ -600,6 +600,11 @@ def extract_reasoning_and_solution(solution_str: str):
     Extract both reasoning and solution.
     Returns (reasoning, solution, status)
     """
+    # The opening tag belongs to the prompt. An unfinished trace can contain
+    # complete-looking drafts, so never search it for answer blocks or bare JSON.
+    _, boundary, solution_str = solution_str.rpartition("</think>")
+    if not boundary or "<think>" in solution_str:
+        return None, None, None, None, None, "incomplete_thinking"
     answer_content = find_last_answer_block(solution_str)
     if answer_content:
         parsed = _try_parse_first_json_obj(answer_content)
@@ -609,6 +614,8 @@ def extract_reasoning_and_solution(solution_str: str):
                 "attribute_values", None), parsed.get("n_houses", None), "success_answer_tag"
         return None, None, None, None, None, "answer_tag_json_error"
 
+    if re.search(r"</?answer\b", solution_str, re.IGNORECASE):
+        return None, None, None, None, None, "incomplete_answer"
     parsed = _try_parse_first_json_obj(solution_str)
     if parsed is not None:
         return parsed.get("syntactic_clues", None), parsed.get("reasoning", None), parsed.get("solution",
@@ -816,6 +823,8 @@ def compute_score(
         final_result["reward_logged"] = 0.0
 
     parsing_reward = 0.0
+    predicted_arrangement = None
+    parse_status = "parsing_failed"
     try:
         syntactic_clues, parsed_reasoning, predicted_arrangement, attribute_values, n_houses, parse_status = extract_reasoning_and_solution(
             solution_str=solution_str)
@@ -928,7 +937,7 @@ def compute_score(
             logger.debug("Z3 parse_status=%s", z3_out.get("parse_status"))
         except Exception:
             z3_out = dict(MISSING_BASE_DEFAULTS)
-            # logger.error("Crash while calculating Z3 score")
+            logger.exception("Z3 payload validation failed (puzzle_id=%s, job_id=%s, epoch=%s)", puzzle_id, job_id, epoch)
 
         if _is_sat_check_failure(z3_out):
             final_result["BASE_sat_full_GT"] = 0.0
@@ -971,6 +980,7 @@ def compute_score(
             consistency_score = reasoning_vs_sol_validate['reward']
         except Exception:
             consistency_score = 0
+            logger.exception("Z3 solution consistency check failed (puzzle_id=%s, job_id=%s, epoch=%s)", puzzle_id, job_id, epoch)
     # print("Consistency score:", consistency_score)
 
     # -----------------------
@@ -1074,6 +1084,7 @@ def compute_score(
         try:
             example_ = {}
             example_["pid"] = puzzle_id
+            example_["parse_status"] = parse_status
             example_["puzzle_text"] = pid_to_puzzle_dic[puzzle_id]
             example_["z3_out"] = z3_out
             example_["payload"] = payload
@@ -1100,6 +1111,7 @@ def compute_score(
         try:
             example_ = {}
             example_["pid"] = puzzle_id
+            example_["parse_status"] = parse_status
             example_["puzzle_text"] = pid_to_puzzle_dic[puzzle_id]
             example_["z3_out"] = z3_out
             example_["reasoning_vs_sol_validate"] = reasoning_vs_sol_validate
@@ -1131,7 +1143,8 @@ def pretty(x):
 
 
 if __name__ == "__main__":
-    sol_str = """```json
+    sol_str = """Checking the clues.</think>
+<answer>
     {
         "n_houses": 3,
         "attribute_values": {
@@ -1163,7 +1176,7 @@ if __name__ == "__main__":
         ]
       }
     }
-    ```"""
+    </answer>"""
 
     ground_truth = {
         "header": ["House", "Name", "Color", "Children"],
@@ -1174,5 +1187,9 @@ if __name__ == "__main__":
         ]
     }
 
+    draft = sol_str.split("</think>", 1)[1]
+    assert extract_reasoning_and_solution(draft)[-1] == "incomplete_thinking"
+    assert extract_reasoning_and_solution(draft + "</think>" + draft)[-1] == "success_answer_tag"
+    assert extract_reasoning_and_solution("</think><answer>{}")[-1] == "incomplete_answer"
     res = compute_score(sol_str, ground_truth)
     print(f"Result = {json.dumps(res, indent=2, ensure_ascii=False)}")

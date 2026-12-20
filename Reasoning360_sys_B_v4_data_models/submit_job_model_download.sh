@@ -7,10 +7,13 @@
 #sbatch ./data_preprocess/logic/v6a/data_preprocess_parsed_v6a_ALL.sh
 
 
-echo "Qwen3-14B Model Downloading...!"
+set -e
+cd "$(dirname "$0")"
+mkdir -p ./all_logs
+echo "Submitting DeepSeek-R1-Distill-Qwen-1.5B download"
+sbatch ./scripts_data_etc/download_hub_deepseek.sh
 
-sbatch ./scripts_data_etc/download_hub_qwen.sh
-
+#sbatch ./scripts_data_etc/download_hub_qwen.sh
 #sbatch ./scripts_data_etc/download_hub_MiniCPM.sh
 #sbatch ./scripts_data_etc/download_hub_SmolLM3_3B.sh
 #sbatch ./scripts_data_etc/download_hub_gemma.sh

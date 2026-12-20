@@ -55,3 +55,6 @@ sbatch ./data_preprocess/logic/v_pa_v2/data_preprocess_parsed_v_pa_v2.sh
 
 echo "Submitting DeepSeek preprocessing for v_pa_v1_ds"
 sbatch ./data_preprocess/logic/v_pa_v1_ds/data_preprocess_parsed_v_pa_v1_ds.sh
+
+echo "Submitting SPRING preprocessing for DeepSeek v6a_ds"
+sbatch ./data_preprocess/logic/v6a_ds/data_preprocess_parsed_v6a_ds.sh

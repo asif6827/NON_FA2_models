@@ -97,7 +97,6 @@ class RLHFDataset(Dataset):
         filter_overlong_prompts=False,
         config=None,
     ):
-        self.qwen3_enable_thinking = config.get("qwen3_enable_thinking") if config is not None else None
         self.config = config
         # Prioritize config if provided
         if config is not None:
@@ -153,12 +152,20 @@ class RLHFDataset(Dataset):
         for i, parquet_file in enumerate(parquet_files):
             self.parquet_files[i] = copy_to_local(src=parquet_file, cache_dir=self.cache_dir)
 
-    def _render_qwen3_prompt(self, messages):
+    def _render_prompt(self, messages, use_template):
         if isinstance(messages, np.ndarray):
             messages = messages.tolist()
-        return self.tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True, enable_thinking=self.qwen3_enable_thinking
+        if not isinstance(messages, list):
+            messages = [messages]
+        if not use_template:
+            return messages[0]["content"] if isinstance(messages[0], dict) else str(messages)
+        # The R1 template opens thinking in the prompt. Never prepend it to the response.
+        prompt = self.tokenizer.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
         )
+        if not prompt.rstrip().endswith("<think>"):
+            raise ValueError("Expected the DeepSeek R1 tokenizer to open <think> before generation")
+        return prompt
 
     def _read_files_and_tokenize(self):
         dataframes = []
@@ -192,11 +199,10 @@ class RLHFDataset(Dataset):
             self.dataframe = self.dataframe[
                 self.dataframe.apply(
                     lambda doc: len(
-                        tokenizer.encode(self._render_qwen3_prompt(doc[prompt_key]), add_special_tokens=False)
-                        if self.qwen3_enable_thinking is not None
-                        else tokenizer.apply_chat_template(doc[prompt_key], add_generation_prompt=True)
-                        if doc["apply_chat_template"]
-                        else tokenizer.encode(doc["raw_prompt"])
+                        tokenizer.encode(
+                            self._render_prompt(doc[prompt_key], doc["apply_chat_template"]),
+                            add_special_tokens=False,
+                        )
                     )
                     <= self.max_prompt_length,
                     axis=1,
@@ -238,26 +244,7 @@ class RLHFDataset(Dataset):
         elif not isinstance(chat, list):
             chat = [chat]
 
-        if self.qwen3_enable_thinking is not None:
-            prompt_with_chat_template = self._render_qwen3_prompt(chat)
-        elif not isinstance(chat[0], dict):
-
-            prompt_with_chat_template = (
-                self.tokenizer.apply_chat_template(chat, add_generation_prompt=False, tokenize=False)
-                if row_dict["apply_chat_template"]
-                else str(chat)  
-            )
-        else:
-            # 确保 content 是 Python 字符串
-            content = chat[0]['content']
-            if isinstance(content, np.str_):
-                content = str(content)
-            
-            prompt_with_chat_template = (
-                self.tokenizer.apply_chat_template(chat, add_generation_prompt=False, tokenize=False)
-                if row_dict["apply_chat_template"]
-                else content
-            )
+        prompt_with_chat_template = self._render_prompt(chat, row_dict["apply_chat_template"])
         if os.environ.get("DEBUG_CODE", "0").lower() in ("1", "true", "yes"):
             print(f"DEBUG-MODE: PROMPT WITH CHAT-TEMPLETE = {prompt_with_chat_template}\n\n")
 

@@ -1223,7 +1223,7 @@ def solve_and_validate_payload(payload: Dict[str, Any], *, timeout_s: float = 2.
         report["parse_status"] = "SAT_CHECK_SUCCESS"
 
     except Exception as e:
-        logger.error(f"Error in validity of the base solver: {e}")
+        logger.exception("Z3 SAT_CHECK_FAIL during base solver validation")
         report["z3_solution"] = {}
         report["gt_solution_details"] = {}
         report["base_sat_full_GT"] = 0.0
@@ -1252,7 +1252,7 @@ def solve_and_validate_payload(payload: Dict[str, Any], *, timeout_s: float = 2.
 
             #print("selected steps = ", reasoning)
         except Exception as dis_Error:
-            logger.error("Error in computing distinct reasoning steps = {}".format(dis_Error))
+            logger.exception("Z3 NOVELTY_CHECK_FAIL while counting distinct reasoning steps")
 
             #report["base_sat_full_GT"] = 0.0
             report["n_steps_total"] =  0

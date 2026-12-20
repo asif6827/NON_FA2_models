@@ -1,13 +1,13 @@
 #!/bin/bash -l
 
-#SBATCH -J MLXL-B-v29-H200-Qwen3-1.7B-SPRING-think-PA #job name
+#SBATCH -J MLXL-B-v29-H200-DeepSeek-R1-Distill-Qwen-1.5B-SPRING #job name
 #SBATCH -p gpu-H200 # queue used
 #SBATCH --exclude=crirdchpxd001,crirdchpxd003,crirdchpxd005
 #SBATCH --gres gpu:4 #number of gpus needed, default is 1
 #SBATCH -c 128  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
-#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_think_asifali/all_logs/%j-%x.out
-#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_think_asifali/all_logs/%j-%x.err
+#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_deepseek_asifali/all_logs/%j-%x.out
+#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_deepseek_asifali/all_logs/%j-%x.err
 #SBATCH -A H200_Collaborator
 #SBATCH -q H200_Collaborator_qos
 #SBATCH --mail-user=asif6827@gmail.com
@@ -15,15 +15,22 @@
 
 module load cuda12.4/toolkit
 nvidia-smi
-source activate zebrapuzzles
+source activate zebrapuzzles || exit 1
 
 export CUDA_VISIBLE_DEVICES=0,1,2,3
 unset ROCR_VISIBLE_DEVICES
 
 #### MY Parameters
-export USE_Thinking=1
 #export TRANSFORMERS_CACHE="/export/alt-insight/HF_cache"
 export HF_HOME="/export/alt-insight/HF_cache"
+MODEL_NAME=DeepSeek-R1-Distill-Qwen-1.5B
+BASE_MODEL="$HF_HOME/$MODEL_NAME"
+for file in config.json tokenizer_config.json tokenizer.json; do
+    if [[ ! -r "$BASE_MODEL/$file" ]]; then
+        echo "Missing DeepSeek model file $BASE_MODEL/$file" >&2
+        exit 1
+    fi
+done
 export HF_DATASETS_CACHE="/export/alt-insight/HF_cache"
 
 #export RAY_TMPDIR="/export/alt-insight/HF_cache/RAY_TMP"
@@ -54,7 +61,6 @@ fi
 
 # cleanup only once (same process)
 ${CONDA_BIN_PATH}ray stop -f || true
-pkill -9 raylet gcs_server plasma_store dashboard 2>/dev/null || true
 sleep 3
 
 ulimit -n 1048576 2>/dev/null || true
@@ -78,7 +84,6 @@ echo "Submitted job: TRAIN-TEMP=$TRAIN_TEMP, TEST-TEMP=$TEST_TEMP, SCORING-METHO
 ACC_W=$ACC_W, Z3_W=$Z3_W, EPOCH_SWITCH=$SWITCH_EPOCH SYSTEM_NAME=$SYSTEM_NAME EVAL_PATH=$EVAL_PATH DATA_PATH=$DATA_PATH"
 
 # ===============================================================
-#SYSTEM_NAME="Reasoning360_sys_B_v2"
 export PYTHONPATH="${SLURM_SUBMIT_DIR:-$PWD}:${PYTHONPATH:-}"
 echo "Python Path = ${PYTHONPATH}"
 
@@ -89,11 +94,10 @@ NUM_GPUS=4 # Set the number of GPUs to use on this node
 gpu_memory_utilization=0.8
 # --- Resuming & Logging ---
 RESUME_CKPT_DIR_NAME=""  # Fill in the W&B experiment name to resume from, otherwise leave empty to start from scratch
-WANDB_PROJECT="Sys_B_v1_Qwen3_1p7B_MLXL_1_1shot_H200" # Your wandb project name
+WANDB_PROJECT="SPRING_DeepSeek_R1_Distill_Qwen_1p5B_MLXL_1_1shot_H200" # Your wandb project name
 
 # --- External Services ---
 export STEM_LLM_JUDGE_URL="<STEM_LLM_JUDGE_URL>"  # Optional: Fill in the llm-as-judge hosted URL for 'STEM' domain evaluation
-export WANDB_API_KEY="64305b88cc27033d4132d6ce147ecce132e6955d"
 
 # =================== Environment Setup ===================
 #export NCCL_NVLS_ENABLE=1
@@ -139,13 +143,6 @@ export SWITCH_EPOCH=${SWITCH_EPOCH}
 
 
 # =================== Model ===================
-#BASE_MODEL=Qwen/Qwen2.5-1.5B-Instruct
-#BASE_MODEL=/export/alt-insight/HF_cache/Qwen2.5-7B-Instruct
-#BASE_MODEL=/export/alt-insight/HF_cache/Qwen2.5-1.5B-Instruct
-BASE_MODEL=/export/alt-insight/HF_cache/Qwen3-1.7B
-MODEL_NAME=$(basename "$BASE_MODEL" | tr -s ' ' '_' | tr -d -c '[:alnum:]_')
-MODEL_NAME=$(echo "$MODEL_NAME" | tr '[:upper:]' '[:lower:]')
-
 export REWARD_LOG_PATH=/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
 SHARED_DATA_PATH=/export/alt-insight/HF_cache/${DATA_PATH}
 VALID_GENERATION_PATH=/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}
@@ -169,6 +166,12 @@ zebra_train_path=${TRAIN_DATA_DIR}/logic_our_zebra_puzzle_new_reward_300.parquet
 zebralogic_test_path=${TEST_DATA_DIR}/logic_our_zebra_puzzle_new_reward_test_700.parquet
 
 
+for file in "$zebra_train_path" "$zebralogic_test_path" "$PUZZLE_DIC_PATH"; do
+    if [[ ! -r "$file" ]]; then
+        echo "Missing SPRING input $file" >&2
+        exit 1
+    fi
+done
 train_files="['${zebra_train_path}']"  # Use math as example, add to more tasks as needed
 test_files="['${zebralogic_test_path}']"  # Use math as example, add to more tasks as needed
 
@@ -236,7 +239,7 @@ train_prompt_mini_bsz=20  # model grad update batchsize
 
 
 # Algorithm
-top_p=0.9
+top_p=0.95
 top_k=-1 # 0 for HF rollout, -1 for vLLM rollout
 
 # Training config
@@ -268,7 +271,6 @@ python -m recipe.dapo.main_dapo \
     algorithm.filter_groups.max_num_gen_batches=${max_num_gen_batches} \
     data.train_files="$train_files" \
     data.val_files="$test_files" \
-    +data.qwen3_enable_thinking=true \
     data.filter_overlong_prompts=true \
     data.prompt_key=prompt \
     data.truncation='right' \

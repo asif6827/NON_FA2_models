@@ -5,25 +5,25 @@
 
 #if false; then
 cd "$(dirname "$0")" || exit 1
-mkdir -p "/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_think_asifali/all_logs" || exit 1
+mkdir -p "/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_deepseek_asifali/all_logs" || exit 1
 
 ACRONYM="MLXL"
 echo "Submitting Training job A100 + GT"
-TRAIN_TEMP_LIST=(0.8)
-TEST_TEMP_LIST=(0.0)
+TRAIN_TEMP_LIST=(0.6)
+TEST_TEMP_LIST=(0.6)
 SCORING_LIST=("gt")
 EPOCH_LIST=(80)
 TEST_LIST=(3)
 ACC_W_LIST=(0.8)
 Z3_W_LIST=(0.2)
 SWITCH_EPOCH_LIST=(80)
-SYSTEM_NAME_LIST=("Reasoning360_sys_B_vpa_SPRING_think_asifali")
-EVAL_PATH_LIST=("mlxl_train_mlxl_test_1_parsed_v6a_${ACRONYM}")
-DATA_PATH_LIST=("ZebraPuzzle_to_guru_parsed_v6a_${ACRONYM}/mlxl_train_mlxl_test")
+SYSTEM_NAME_LIST=("Reasoning360_sys_B_vpa_SPRING_deepseek_asifali")
+EVAL_PATH_LIST=("mlxl_train_mlxl_test_1_parsed_v6a_ds_${ACRONYM}")
+DATA_PATH_LIST=("ZebraPuzzle_to_guru_parsed_v6a_ds_${ACRONYM}/mlxl_train_mlxl_test")
 
 
 
-SLURM_SCRIPT_A100="./scripts_qwen3-1.7B/train/Parsed_v2/${ACRONYM}_1_1shot_A100_zebra_rl_fsdp_parsed_v2.sh"
+SLURM_SCRIPT_A100="./scripts_deepseek_r1_1.5B/train/Parsed_v2/${ACRONYM}_1_1shot_A100_zebra_rl_fsdp_parsed_v2.sh"
 for i in "${!TRAIN_TEMP_LIST[@]}"; do
     TRAIN_TEMP=${TRAIN_TEMP_LIST[$i]}
     TEST_TEMP=${TEST_TEMP_LIST[$i]}
@@ -43,5 +43,3 @@ for i in "${!TRAIN_TEMP_LIST[@]}"; do
 done
 echo "All jobs submitted A100."
 #fi
-
-
