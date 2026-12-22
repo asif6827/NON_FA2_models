@@ -1,22 +1,23 @@
 #!/bin/bash -l
 
-#SBATCH -J MLXL-B-vpa-A100-Qwen3-1.7B-from-base-think-mraza-v1-test
+#SBATCH -J MLXL-B-vpa-A100-Qwen3-1.7B-from-chkpt-think-mraza-v3-test
 #SBATCH -p gpu-A100 # queue used
-#SBATCH --gres gpu:1 #number of gpus needed, default is 1
+#SBATCH --gres gpu:4 #number of gpus needed, default is 1
 #SBATCH -c 40  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
-#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/all_logs/%j-%x.out
-#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/all_logs/%j-%x.err
+#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v3/all_logs/%j-%x.out
+#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v3/all_logs/%j-%x.err
 #SBATCH -A A100
 #SBATCH -q a100_qos
 #SBATCH --mail-user=asif6827@gmail.com
 
 
+source "${SLURM_SUBMIT_DIR:-$PWD}/spring_checkpoint.sh" 17B || exit 1
 module load cuda12.4/toolkit
 nvidia-smi
 source activate zebrapuzzles
 
-export CUDA_VISIBLE_DEVICES=0
+# Use the four devices assigned by Slurm.
 unset ROCR_VISIBLE_DEVICES
 
 #### MY Parameters
@@ -78,7 +79,7 @@ ACC_W=$ACC_W, Z3_W=$Z3_W, EPOCH_SWITCH=$SWITCH_EPOCH SYSTEM_NAME=$SYSTEM_NAME EV
 
 # ===============================================================
 #SYSTEM_NAME="Reasoning360_sys_B_v2"
-export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1:${PYTHONPATH:-}"
+export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v3:${PYTHONPATH:-}"
 echo "Python Path = ${PYTHONPATH}"
 
 
@@ -88,7 +89,7 @@ NUM_GPUS=4 # Set the number of GPUs to use on this node
 gpu_memory_utilization=0.8
 # --- Resuming & Logging ---
 RESUME_CKPT_DIR_NAME=""  # Fill in the W&B experiment name to resume from, otherwise leave empty to start from scratch
-WANDB_PROJECT="Sys_B_vpa_v1_Qwen3_1.7B_MLXL_1_1shot_A100" # Your wandb project name
+WANDB_PROJECT="Sys_B_vpa_v3_Qwen3_1.7B_MLXL_1_1shot_A100" # Your wandb project name
 
 # --- External Services ---
 export STEM_LLM_JUDGE_URL="<STEM_LLM_JUDGE_URL>"  # Optional: Fill in the llm-as-judge hosted URL for 'STEM' domain evaluation
@@ -139,7 +140,7 @@ export SWITCH_EPOCH=${SWITCH_EPOCH}
 
 # =================== Model ===================
 MODEL_NAME=Qwen3-1.7B
-cd "/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1" || exit 1
+cd "/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v3" || exit 1
 BASE_MODEL="$HF_HOME/$MODEL_NAME"
 
 export TASK1_LOG_DIR="/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}/jobid_${SLURM_JOB_ID}/task1"
@@ -343,7 +344,9 @@ python -m recipe.dapo.main_dapo \
     trainer.max_critic_ckpt_to_keep=1 \
     trainer.total_epochs=${EPOCH} \
     trainer.log_val_generations=127 \
-    trainer.resume_mode=disable \
+    trainer.resume_from_path="$SPRING_STEP" \
+    trainer.val_only=True \
+    trainer.resume_mode=resume_path \
     trainer.default_hdfs_dir=null \
     trainer.del_local_ckpt_after_load=False \
     trainer.validation_data_dir=${VALID_GENERATION_PATH}

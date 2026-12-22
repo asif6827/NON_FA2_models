@@ -175,3 +175,9 @@ Prompts_Z3_testing
 !/submit_job_qwen3_06B_MLXL.sh
 !/submit_job_qwen3_06B_MLXL_test.sh
 !/submit_job_qwen3_06B_MLXL_test_A100.sh
+
+# SPRING initialization and Qwen3-1.7B submission scripts
+!/spring_checkpoint.sh
+!/submit_job_qwen3_17B_MLXL.sh
+!/submit_job_qwen3_17B_MLXL_test.sh
+!/submit_job_qwen3_17B_MLXL_test_A100.sh

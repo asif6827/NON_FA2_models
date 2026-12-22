@@ -106,7 +106,7 @@ class RayDAPOTrainer(RayPPOTrainer):
         # add tqdm
         progress_bar = tqdm(total=self.total_training_steps, initial=self.global_steps, desc="Training Progress")
 
-        # we start from step 1
+        # Advance to the next update after initial validation.
         self.global_steps += 1
         last_val_metrics = None
 
