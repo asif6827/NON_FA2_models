@@ -13,7 +13,8 @@
 #SBATCH --mail-user=asif6827@gmail.com
 
 
-source "${SLURM_SUBMIT_DIR:-$PWD}/spring_checkpoint.sh" 17B || exit 1
+RESUME_FROM_PATH="/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_think_asifali/checkpoints/Sys_B_v1_Qwen3_1p7B_MLXL_1_1shot_H200/job-id-501497-time-20261213-071340-Qwen3-1.7B/global_step_36"
+
 module load cuda12.4/toolkit
 nvidia-smi
 source activate zebrapuzzles
@@ -345,7 +346,7 @@ python -m recipe.dapo.main_dapo \
     trainer.max_critic_ckpt_to_keep=1 \
     trainer.total_epochs=${EPOCH} \
     trainer.log_val_generations=127 \
-    trainer.resume_from_path="$SPRING_STEP" \
+    trainer.resume_from_path="$RESUME_FROM_PATH" \
     trainer.val_only=True \
     trainer.resume_mode=resume_path \
     trainer.default_hdfs_dir=null \

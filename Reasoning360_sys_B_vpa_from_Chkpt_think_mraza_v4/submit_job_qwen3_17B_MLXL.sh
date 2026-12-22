@@ -4,7 +4,6 @@
 
 #if false; then
 cd "$(dirname "$0")" || exit 1
-source ./spring_checkpoint.sh 17B || exit 1
 mkdir -p "/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v4/all_logs" || exit 1
 
 ACRONYM="MLXL"
@@ -12,7 +11,7 @@ echo "Submitting Training job H200 + GT"
 TRAIN_TEMP_LIST=(0.8)
 TEST_TEMP_LIST=(0.0)
 SCORING_LIST=("gt")
-EPOCH_LIST=(30)
+EPOCH_LIST=(150)
 TEST_LIST=(3)
 ACC_W_LIST=(0.8)
 Z3_W_LIST=(0.2)

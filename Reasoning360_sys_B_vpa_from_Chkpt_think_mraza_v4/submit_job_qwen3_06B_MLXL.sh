@@ -4,7 +4,6 @@
 
 #if false; then
 cd "$(dirname "$0")" || exit 1
-source ./spring_checkpoint.sh 06B || exit 1
 mkdir -p "/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v4/all_logs" || exit 1
 
 ACRONYM="MLXL"
@@ -24,6 +23,7 @@ DATA_PATH_LIST=("ZebraPuzzle_to_guru_parsed_v_pa_v1_${ACRONYM}/mlxl_train_mlxl_t
 
 
 SLURM_SCRIPT_H200="./scripts_Qwen3_06B/train/Parsed_v2/${ACRONYM}_1_1shot_H200_zebra_rl_fsdp_parsed_v2.sh"
+: "${SPRING_06B_CHECKPOINT:?Set the Qwen3-0.6B SPRING checkpoint directory before submission}"
 for i in "${!TRAIN_TEMP_LIST[@]}"; do
     TRAIN_TEMP=${TRAIN_TEMP_LIST[$i]}
     TEST_TEMP=${TEST_TEMP_LIST[$i]}

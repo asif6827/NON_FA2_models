@@ -4,7 +4,6 @@
 
 #if false; then
 cd "$(dirname "$0")" || exit 1
-source ./spring_checkpoint.sh 17B || exit 1
 mkdir -p "/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v3/all_logs" || exit 1
 
 ACRONYM="MLXL"

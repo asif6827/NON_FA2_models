@@ -13,7 +13,17 @@
 #SBATCH --mail-user=asif6827@gmail.com
 
 
-source "${SLURM_SUBMIT_DIR:-$PWD}/spring_checkpoint.sh" 06B || exit 1
+RESUME_FROM_PATH="${SPRING_06B_CHECKPOINT:-}"
+if [[ -z "$RESUME_FROM_PATH" || "$RESUME_FROM_PATH" == *Qwen3-1.7B* ]]; then
+    echo "Set SPRING_06B_CHECKPOINT to the Qwen3-0.6B SPRING global_step directory." >&2
+    exit 1
+fi
+RESUME_FROM_PATH="${RESUME_FROM_PATH%/}"
+if [[ ! "$RESUME_FROM_PATH" =~ ^/.*/global_step_[0-9]+$ ]]; then
+    echo "Expected an absolute SPRING global_step directory: $RESUME_FROM_PATH" >&2
+    exit 1
+fi
+
 module load cuda12.4/toolkit
 nvidia-smi
 source activate zebrapuzzles
@@ -347,7 +357,7 @@ python -m recipe.dapo.main_dapo \
     trainer.max_critic_ckpt_to_keep=1 \
     trainer.total_epochs=${EPOCH} \
     trainer.log_val_generations=127 \
-    trainer.resume_from_path="$SPRING_STEP" \
+    trainer.resume_from_path="$RESUME_FROM_PATH" \
     trainer.val_only=True \
     trainer.resume_mode=resume_path \
     trainer.default_hdfs_dir=null \
