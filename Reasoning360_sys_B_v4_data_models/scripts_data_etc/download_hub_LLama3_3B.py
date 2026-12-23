@@ -2,12 +2,17 @@
 import json
 import os
 from pathlib import Path
-
 from huggingface_hub import snapshot_download
 
-# Optional private token file outside the repository, readable only by its owner.
+
+# Replace only on the server. Never commit a real token.
+HF_LOGIN_TOKEN = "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"
+
+# Fall back to the environment, private file, or saved login when unset.
 token_file = Path.home() / ".config" / "reasoning360" / "hf_token"
-hf_token = os.environ.get("HF_TOKEN", "").strip()
+hf_token = HF_LOGIN_TOKEN.strip()
+if not hf_token or hf_token.startswith("PASTE_"):
+    hf_token = os.environ.get("HF_TOKEN", "").strip()
 if not hf_token and token_file.is_file():
     if token_file.stat().st_mode & 0o077:
         raise SystemExit(f"Restrict token file access first: chmod 600 {token_file}")
