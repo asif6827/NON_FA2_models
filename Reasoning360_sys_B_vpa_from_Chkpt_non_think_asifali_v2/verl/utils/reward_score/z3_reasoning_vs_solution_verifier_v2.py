@@ -217,7 +217,7 @@ def _tokens_from_solution(solution: Dict[str, Any]) -> Tuple[Set[str], int, Dict
             if col == "House":
                 continue
             tok = str(r[j]).strip()
-            if tok:
+            if tok and tok != "?":
                 col_values[col].append(tok)
 
     tokens: Set[str] = set()
@@ -316,7 +316,7 @@ def _add_solution_equalities(slv: "z3.Solver", env: Dict[str, Any], solution: Di
             if j == house_col:
                 continue
             tok = str(r[j]).strip()
-            if not tok:
+            if not tok or tok == "?":
                 continue
             if tok not in env:
                 # should not happen if tokens were collected properly, but be safe
