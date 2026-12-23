@@ -11,9 +11,18 @@ set -e
 cd "$(dirname "$0")"
 mkdir -p ./all_logs
 case "${1:-llama}" in
-    llama) sbatch ./scripts_data_etc/download_hub_llama.sh ;;
+    llama)
+        if [[ "${2:-}" == "--prompt-token" ]]; then
+            set +x
+            read -r -s -p "Hugging Face read token: " HF_TOKEN
+            printf '\n' >&2
+            [[ -n "$HF_TOKEN" ]] || { echo "Empty token. Job not submitted." >&2; exit 1; }
+            export HF_TOKEN
+        fi
+        sbatch --export=ALL ./scripts_data_etc/download_hub_llama.sh
+        ;;
     deepseek) sbatch ./scripts_data_etc/download_hub_deepseek.sh ;;
-    *) echo "Usage: bash $0 [llama|deepseek]" >&2; exit 2 ;;
+    *) echo "Usage: bash $0 [llama [--prompt-token]|deepseek]" >&2; exit 2 ;;
 esac
 
 #sbatch ./scripts_data_etc/download_hub_qwen.sh

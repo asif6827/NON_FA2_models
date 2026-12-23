@@ -5,12 +5,20 @@ from pathlib import Path
 
 from huggingface_hub import snapshot_download
 
+# Optional private token file outside the repository, readable only by its owner.
+token_file = Path.home() / ".config" / "reasoning360" / "hf_token"
+hf_token = os.environ.get("HF_TOKEN", "").strip()
+if not hf_token and token_file.is_file():
+    if token_file.stat().st_mode & 0o077:
+        raise SystemExit(f"Restrict token file access first: chmod 600 {token_file}")
+    hf_token = token_file.read_text().strip()
+
 model = "Llama-3.2-3B-Instruct"
 target = Path("/export/alt-insight/HF_cache") / model
 snapshot_download(
     repo_id=f"meta-llama/{model}",
     local_dir=str(target),
-    token=os.environ.get("HF_TOKEN") or True,
+    token=hf_token or True,
     allow_patterns=["*.json", "*.safetensors", "*.jinja", "LICENSE*", "USE_POLICY*"],
     ignore_patterns=["original/*"],
 )
