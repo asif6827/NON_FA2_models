@@ -61,6 +61,21 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 # cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_mraza"
 # bash ./submit_job_qwen3-0.6B_MLXL_A100.sh
 
+# ==================== Llama-3.2-3B-Instruct ====================
+
+echo "Submitting Llama-3.2-3B-Instruct on H200 for SPRING..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_llama3_mraza"
+bash ./submit_job_llama3_3B_MLXL_H200.sh
+
+echo "Submitting Llama-3.2-3B-Instruct on H200 for V1..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_llama3_mraza_v1"
+bash ./submit_job_llama3_3B_MLXL.sh
+
+# Set LLAMA_SPRING_CHECKPOINT before enabling V3.
+# echo "Submitting Llama-3.2-3B-Instruct on H200 for V3..."
+# cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Chkpt_llama3_mraza_v3"
+# bash ./submit_job_llama3_3B_MLXL.sh
+
 # ==================== Cancel running Slurm jobs ====================
 # Replace the example IDs with one or more space-separated IDs and uncomment the last line.
 # For cancellation alone, keep all submission blocks commented out.
@@ -142,6 +157,7 @@ hold_or_cancel_jobs() {
 # ==================== Hold pending jobs ====================
 hold_jobs() { manage_pending_jobs hold "$@"; }
 # hold_jobs 123456 123457 123458
+hold_jobs 518664 520836
 
 
 # ==================== Release user-held jobs ====================
