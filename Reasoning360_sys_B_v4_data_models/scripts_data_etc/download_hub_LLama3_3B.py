@@ -1,19 +1,32 @@
-from huggingface_hub import snapshot_download
-from pathlib import Path
+"""Download the Transformers checkpoint using the submitting user's HF credentials."""
+import json
 import os
+from pathlib import Path
 
-repo_id = "meta-llama/Llama-3.2-3B-Instruct"
-target = Path("/export/home/asifali/HF_cache/Llama-3.2-3B-Instruct")
+from huggingface_hub import snapshot_download
 
-path = snapshot_download(
-    repo_id=repo_id,
-    local_dir=target,
-    local_dir_use_symlinks=False,
-    token=os.getenv("HF_TOKEN"),
-    resume_download=True,
-    local_files_only=False,)
+model = "Llama-3.2-3B-Instruct"
+target = Path("/export/alt-insight/HF_cache") / model
+snapshot_download(
+    repo_id=f"meta-llama/{model}",
+    local_dir=str(target),
+    token=os.environ.get("HF_TOKEN") or True,
+    allow_patterns=["*.json", "*.safetensors", "*.jinja", "LICENSE*", "USE_POLICY*"],
+    ignore_patterns=["original/*"],
+)
 
-print(path)
+required = {"config.json", "tokenizer.json", "tokenizer_config.json"}
+index = target / "model.safetensors.index.json"
+if index.is_file():
+    weights = set(json.loads(index.read_text())["weight_map"].values())
+    if not weights:
+        raise RuntimeError("Empty model weight index")
+    required.update(weights)
+else:
+    required.add("model.safetensors")
 
-print("Downloaded to:", path)
-
+for name in sorted(required):
+    path = target / name
+    if not path.is_file() or not path.stat().st_size:
+        raise RuntimeError(f"Missing or empty checkpoint file: {path}")
+print(f"Model and tokenizer available at {target}")

@@ -10,15 +10,17 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p ./all_logs
-echo "Submitting DeepSeek-R1-Distill-Qwen-1.5B download"
-sbatch ./scripts_data_etc/download_hub_deepseek.sh
+case "${1:-llama}" in
+    llama) sbatch ./scripts_data_etc/download_hub_llama.sh ;;
+    deepseek) sbatch ./scripts_data_etc/download_hub_deepseek.sh ;;
+    *) echo "Usage: bash $0 [llama|deepseek]" >&2; exit 2 ;;
+esac
 
 #sbatch ./scripts_data_etc/download_hub_qwen.sh
 #sbatch ./scripts_data_etc/download_hub_MiniCPM.sh
 #sbatch ./scripts_data_etc/download_hub_SmolLM3_3B.sh
 #sbatch ./scripts_data_etc/download_hub_gemma.sh
 #sbatch ./scripts_data_etc/download_hub_Phi4.sh
-#sbatch ./scripts_data_etc/download_hub_llama.sh
 #sbatch ./scripts_data_etc/download_hub_EXAONE.sh
 
 
