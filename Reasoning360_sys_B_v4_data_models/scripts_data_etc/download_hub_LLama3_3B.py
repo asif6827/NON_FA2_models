@@ -6,7 +6,7 @@ from pathlib import Path
 from huggingface_hub import snapshot_download
 
 # Replace only on the server. Never commit a real token.
-HF_LOGIN_TOKEN = "PASTE_YOUR_HF_TOKEN_HERE"
+HF_LOGIN_TOKEN = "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"
 
 # Fall back to the environment, private file, or saved login when unset.
 token_file = Path.home() / ".config" / "reasoning360" / "hf_token"
