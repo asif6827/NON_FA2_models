@@ -170,3 +170,5 @@ Prompts_Verify_11Dec2025/Extra_Codes
 Prompts_Z3_testing
 /Prompts_SFT_data
 .idea
+
+!/submit_job_qwen3_17B_MLXL_A100.sh
