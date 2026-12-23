@@ -982,7 +982,7 @@ def compute_score(
         normalizer = 1.0  # will be overwritten if inputs are valid
         n_novel_steps = float(final_result.get("BASE_n_steps_novel_inc_clues", 0.0))
 
-        has_required_inputs = ((attribute_values is not None) and (n_houses is not None) and (n_novel_steps > 0))
+        has_required_inputs = ((attribute_values is not None) and (n_houses is not None))
 
         if has_required_inputs:
             n_houses_i = max(int(n_houses), 0)
