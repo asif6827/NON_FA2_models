@@ -49,12 +49,18 @@ mkdir -p ./all_logs
 #sbatch ./data_preprocess/logic/v_pa_v1/data_preprocess_parsed_v_pa_v1.sh
 
 
-echo "Data Processing script v_pa_v2 Running..!"
-sbatch ./data_preprocess/logic/v_pa_v2/data_preprocess_parsed_v_pa_v2.sh
+# echo "Data Processing script v_pa_v2 Running..!"
+# sbatch ./data_preprocess/logic/v_pa_v2/data_preprocess_parsed_v_pa_v2.sh
 
 
-echo "Submitting DeepSeek preprocessing for v_pa_v1_ds"
-sbatch ./data_preprocess/logic/v_pa_v1_ds/data_preprocess_parsed_v_pa_v1_ds.sh
+# echo "Submitting DeepSeek preprocessing for v_pa_v1_ds"
+# sbatch ./data_preprocess/logic/v_pa_v1_ds/data_preprocess_parsed_v_pa_v1_ds.sh
 
-echo "Submitting SPRING preprocessing for DeepSeek v6a_ds"
-sbatch ./data_preprocess/logic/v6a_ds/data_preprocess_parsed_v6a_ds.sh
+# echo "Submitting SPRING preprocessing for DeepSeek v6a_ds"
+# sbatch ./data_preprocess/logic/v6a_ds/data_preprocess_parsed_v6a_ds.sh
+
+echo "Submitting Llama-3.2-3B-Instruct preprocessing for v6a_llama"
+sbatch ./data_preprocess/logic/v6a_llama/data_preprocess_parsed_v6a_llama.sh || exit 1
+
+echo "Submitting Llama-3.2-3B-Instruct preprocessing for v_pa_v1_llama"
+sbatch ./data_preprocess/logic/v_pa_v1_llama/data_preprocess_parsed_v_pa_v1_llama.sh || exit 1

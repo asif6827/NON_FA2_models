@@ -1,0 +1,26 @@
+#!/bin/bash -l
+
+#SBATCH -J Data-v6a_llama #job name
+#SBATCH -p gpu-all # queue used
+#SBATCH --gres gpu:1 #number of gpus needed, default is 1
+#SBATCH -c 8  #number of CPUs needed, default is 1
+#SBATCH --mem 32GB #amount of memory needed, default
+#SBATCH --output=./all_logs/%j-%x-slurm.out
+#SBATCH --error=./all_logs/%j-%x-slurm.err
+#SBATCH --mail-user=asif6827@gmail.com
+
+
+module load cuda12.4/toolkit
+
+nvidia-smi
+export TRANSFORMERS_CACHE="/export/alt-insight/HF_cache"
+export HF_HOME="/export/alt-insight/HF_cache"
+export HF_DATASETS_CACHE="/export/alt-insight/HF_cache"
+
+source activate zebrapuzzles || exit 1
+
+
+exec python ./data_preprocess/logic/v6a_llama/our_pre_process_zebrapuzzle_to_guru_parsed_v6a_llama_MLXL.py \
+    --data_path "$HF_HOME/ZebraLogic" \
+    --data_setting mlxl_train_mlxl_test \
+    --output_dir "$HF_HOME/ZebraPuzzle_to_guru_parsed_v6a_llama_MLXL"
