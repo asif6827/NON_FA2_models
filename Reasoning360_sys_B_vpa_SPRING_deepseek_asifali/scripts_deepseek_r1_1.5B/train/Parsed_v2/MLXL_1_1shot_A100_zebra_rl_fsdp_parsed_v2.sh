@@ -2,8 +2,8 @@
 
 #SBATCH -J MLXL-B-v29-A100-DeepSeek-R1-Distill-Qwen-1.5B-SPRING #job name
 #SBATCH -p gpu-A100 # queue used
-#SBATCH --gres gpu:2 #number of gpus needed, default is 1
-#SBATCH -c 40  #number of CPUs needed, default is 1
+#SBATCH --gres gpu:4 #number of gpus needed, default is 1
+#SBATCH -c 128  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
 #SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_deepseek_asifali/all_logs/%j-%x.out
 #SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_SPRING_deepseek_asifali/all_logs/%j-%x.err
@@ -89,7 +89,7 @@ echo "Python Path = ${PYTHONPATH}"
 
 # =================== User-Configurable Settings ===================
 # --- Execution Environment ---
-NUM_GPUS=2 # Set the number of GPUs to use on this node
+NUM_GPUS=4 # Set the number of GPUs to use on this node
 gpu_memory_utilization=0.7
 # --- Resuming & Logging ---
 RESUME_CKPT_DIR_NAME=""  # Fill in the W&B experiment name to resume from, otherwise leave empty to start from scratch
