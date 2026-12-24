@@ -582,6 +582,44 @@ def _try_parse_first_json_obj(text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _valid_bonus_structure(response, ground_truth):
+    """Check the final answer strictly without changing recovery for PA metrics."""
+    text = (final_response(response) or "").strip()
+    if not text.startswith("<answer>") or not text.endswith("</answer>"):
+        return False
+    try:
+        obj = json.loads(text[len("<answer>"):-len("</answer>")])
+    except (ValueError, RecursionError):
+        return False
+    fields = {"n_houses", "attribute_values", "syntactic_clues", "reasoning", "solution"}
+    if not isinstance(obj, dict) or set(obj) != fields or not isinstance(ground_truth, dict):
+        return False
+    n = obj["n_houses"]
+    if type(n) is not int or n <= 0 or n != len(ground_truth.get("rows", [])):
+        return False
+    for field in ("syntactic_clues", "reasoning"):
+        entries = obj[field]
+        if not isinstance(entries, list) or not entries or not all(
+            isinstance(entry, str) and entry.strip() for entry in entries
+        ):
+            return False
+    table = obj["solution"]
+    if not isinstance(table, dict) or set(table) != {"header", "rows"}:
+        return False
+    header, rows = table["header"], table["rows"]
+    if not isinstance(header, list) or not all(isinstance(h, str) for h in header):
+        return False
+    if normalize_header({"header": header})["header"] != ground_truth.get("header"):
+        return False
+    return (
+        isinstance(rows, list) and len(rows) == n
+        and all(isinstance(row, list) and len(row) == len(header) and row
+                and row[0] == str(i)
+                and all(isinstance(cell, str) and cell.strip() for cell in row)
+                for i, row in enumerate(rows, 1))
+    )
+
+
 def extract_reasoning_and_solution(solution_str: str):
     """
     Extract both reasoning and solution.
@@ -817,14 +855,13 @@ def compute_score(
         final_result["pa_reward"] = 0.0
 
     parsing_reward = 0.0
+    predicted_arrangement = None
     try:
         syntactic_clues, parsed_reasoning, predicted_arrangement, attribute_values, n_houses, parse_status = extract_reasoning_and_solution(solution_str=solution_str)
         if parse_status != "success_answer_tag":
             if os.environ.get("DEBUG_CODE", "0").lower() in ("1", "true", "yes"):
                 log_case("non_boxed_answer", solution_str, ground_truth, logger)
 
-        if parse_status in ("success_answer_tag", "success_direct_json"):
-            parsing_reward = 1.0
         # meta selection
         meta_used = meta
 
@@ -944,24 +981,9 @@ def compute_score(
     # -----------------------
     # Format Reward
     # -----------------------
+    # Defer both bonuses until the PA scorer has validated the table and domains.
     format_ok = False
-    #if num_blocks==1 and parsed_reasoning:
-    if parsed_reasoning:
-        try:
-            format_ok = check_interleaved_reasoning(parsed_reasoning, n_houses=int(n_houses))
-            #print(parsed_reasoning)
-            #print(format_ok)
-        except Exception:
-            #logger.error("Error computing format penalty..!")
-            format_ok = False
-    else:
-        format_ok = False
-    #print('Format reward = {}'.format(format_ok))
 
-
-    # ---------------------------
-    # Reasoning + Clues vs Solution Validator
-    # ---------------------------
     consistency_score = 0
     reasoning_vs_sol_validate = {}
     if syntactic_clues and predicted_arrangement and z3_out:
@@ -979,6 +1001,7 @@ def compute_score(
     pa_consistency_binary_pass = 0
     coverage = 0.0
     pa_reward = 0.0
+    pa_metrics_valid = False
 
     pa_diagnosis = {
         "accuracy": {
@@ -1078,6 +1101,7 @@ def compute_score(
 
         final_result.update(pa_metrics)
         pa_reward = pa_metrics["pa_reward"]
+        pa_metrics_valid = bool(pa_result["n_wrong_available"])
 
 
     except Exception as exc:
@@ -1095,6 +1119,17 @@ def compute_score(
 
 
     # -----------------------
+    # n_wrong_available is set only after PA table and domain validation.
+    # Incorrect but well-formed tables remain eligible for structural bonuses.
+    if (pa_metrics_valid and parse_status == "success_answer_tag"
+            and _valid_bonus_structure(solution_str, ground_truth)):
+        parsing_reward = 1.0
+        if len(parsed_reasoning) >= 2:
+            try:
+                format_ok = check_interleaved_reasoning(parsed_reasoning, n_houses=int(n_houses))
+            except Exception:
+                format_ok = False
+
     # Reward components (safe defaults)
     # -----------------------
     try:
