@@ -59,8 +59,11 @@ mkdir -p ./all_logs
 # echo "Submitting SPRING preprocessing for DeepSeek v6a_ds"
 # sbatch ./data_preprocess/logic/v6a_ds/data_preprocess_parsed_v6a_ds.sh
 
-echo "Submitting Llama-3.2-3B-Instruct preprocessing for v6a_llama"
-sbatch ./data_preprocess/logic/v6a_llama/data_preprocess_parsed_v6a_llama.sh || exit 1
+# echo "Submitting Llama-3.2-3B-Instruct preprocessing for v6a_llama"
+# sbatch ./data_preprocess/logic/v6a_llama/data_preprocess_parsed_v6a_llama.sh || exit 1
 
-echo "Submitting Llama-3.2-3B-Instruct preprocessing for v_pa_v1_llama"
-sbatch ./data_preprocess/logic/v_pa_v1_llama/data_preprocess_parsed_v_pa_v1_llama.sh || exit 1
+# echo "Submitting Llama-3.2-3B-Instruct preprocessing for v_pa_v1_llama"
+# sbatch ./data_preprocess/logic/v_pa_v1_llama/data_preprocess_parsed_v_pa_v1_llama.sh || exit 1
+
+echo "Submitting Qwen3 preprocessing for v_pa_v3"
+sbatch ./data_preprocess/logic/v_pa_v3/data_preprocess_parsed_v_pa_v3.sh || exit 1
