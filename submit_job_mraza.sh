@@ -7,6 +7,14 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # ==================== Qwen3-1.7B ====================
 
+echo "Submitting Qwen3-1.7B on H200 for V5..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v5"
+bash ./submit_job_qwen3_17B_MLXL.sh
+
+echo "Submitting Qwen3-1.7B on H200 for V6..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v6"
+bash ./submit_job_qwen3_17B_MLXL.sh
+
 # echo "Submitting Qwen3-1.7B on H200 for Reasoning360_sys_B_vpa_from_Base_think_mraza_v1..."
 # cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1"
 # bash ./submit_job_qwen3_17B_MLXL.sh
@@ -78,13 +86,13 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # ==================== DeepSeek-R1-Distill-Qwen-1.5B ====================
 
-echo "Submitting DeepSeek-R1-Distill-Qwen-1.5B on H200 for SPRING..."
-cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_deepseek_mraza"
-bash ./submit_job_deepseek_r1_1.5B_MLXL_H200.sh
+# echo "Submitting DeepSeek-R1-Distill-Qwen-1.5B on H200 for SPRING..."
+# cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_deepseek_mraza"
+# bash ./submit_job_deepseek_r1_1.5B_MLXL_H200.sh
 
-echo "Submitting DeepSeek-R1-Distill-Qwen-1.5B on H200 for V1..."
-cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_deepseek_mraza_v1"
-bash ./submit_job_deepseek_r1_1.5B_MLXL_H200.sh
+# echo "Submitting DeepSeek-R1-Distill-Qwen-1.5B on H200 for V1..."
+# cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_deepseek_mraza_v1"
+# bash ./submit_job_deepseek_r1_1.5B_MLXL_H200.sh
 
 # ==================== Cancel running Slurm jobs ====================
 # Replace the example IDs with one or more space-separated IDs and uncomment the last line.
@@ -162,6 +170,7 @@ hold_or_cancel_jobs() {
 
 # ==================== Cancel submitted jobs ====================
 # cancel_running_job 123456 123457 123458
+cancel_running_job 520835
 
 
 # ==================== Hold pending jobs ====================
