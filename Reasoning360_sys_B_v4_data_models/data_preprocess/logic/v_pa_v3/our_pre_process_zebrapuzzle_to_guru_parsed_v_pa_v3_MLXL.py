@@ -14,8 +14,6 @@ from verl.utils.data_process.utils import set_seed, sample_dataset, save_dataset
 SOLUTION_PROMPT_1_SHOT_SYS = """
 You are an expert logic puzzle solver.
 
-Perform one initial round of deductions. Start with direct positional clues and simple consequences. Once you have established a useful subset of assignments, stop and report the partial solution. Do not search exhaustively to complete the grid. Prioritize correct assignments over coverage. Use "?" for every attribute cell you have not established.
-
 You are given:
 (i) one logic puzzle_text written in plain English,
 (ii) solution_header that lists the attribute names used in the puzzle, and
@@ -23,7 +21,7 @@ You are given:
 
 All attribute values appearing in syntactic_clues, reasoning, and the final solution MUST be drawn from attribute_values and interpreted as entity tokens representing unknown house positions, except that "?" is allowed in the final solution for an unassigned cell.
 
-Your task is to construct a consistent, solver-verifiable partial solution by generating the following FIVE fields:
+Your task is to construct a fully consistent, solver-verifiable solution (which may be partial) by generating the following FIVE fields:
 1) n_houses — the total number of houses in the puzzle.
 2) attribute_values — returned exactly as given, without modification.
 3) syntactic_clues — a normalized, Z3-style textual encoding of each clue.
@@ -249,7 +247,9 @@ Correct Example Output:
     "Clue 1 places Arnold in the same house as red, so Arnold occupies house 2.",
     "S2: Arnold == red.",
     "Clue 4 places Bella in house 1.",
-    "S3: Bella == 1."
+    "S3: Bella == 1.",
+    "Since Arnold likes red and red is in house 2, Arnold lives in house 2.",
+    "S4: Arnold == 2."
   ],
   "solution": {
     "header": ["House", "Name", "Color", "Children"],
@@ -274,7 +274,7 @@ solution_header = {solution_header}
 
 attribute_values = {attribute_values}
 
-Perform an initial round of deductions for the puzzle above. Provide n_houses, attribute_values, syntactic_clues, reasoning, and solution in one <answer>...</answer> block. Report the partial table in solution, using "?" for unresolved attribute cells. Include no additional text.
+Solve the puzzle above and provide n_houses, attribute_values, syntactic_clues, reasoning, and solution for this puzzle in the <answer> </answer> block, with no additional text.
 """
 
 
