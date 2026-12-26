@@ -59,6 +59,16 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 # cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_deepseek_asifali"
 # bash ./submit_job_deepseek_r1_1.5B_MLXL_A100.sh
 
+# ==================== Llama-3.2-3B-Instruct ====================
+
+echo "Submitting Llama-3.2-3B-Instruct SPRING on H200..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_llama3_asifali"
+bash ./submit_job_llama3_3B_MLXL_H200.sh
+
+echo "Submitting Llama-3.2-3B-Instruct SPRING on A100..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_llama3_asifali"
+bash ./submit_job_llama3_3B_MLXL_A100.sh
+
 # ==================== Cancel running Slurm jobs ====================
 # Replace the example IDs with one or more space-separated IDs and uncomment the last line.
 # For cancellation alone, keep all submission blocks commented out.
