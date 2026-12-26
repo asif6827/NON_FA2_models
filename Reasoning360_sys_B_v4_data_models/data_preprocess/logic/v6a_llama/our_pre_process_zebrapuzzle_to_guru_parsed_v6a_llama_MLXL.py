@@ -354,9 +354,15 @@ def make_map_fn_1_shot(split, data_source):
             solution_header=final_grid['header'],
             attribute_values=attribute_values_from_solution(final_grid),
         )
-        # Render once with the Llama tokenizer during rollout.
+        # Slice the original text verbatim. The rollout tokenizer adds role headers.
+        example_start = SOLUTION_PROMPT_1_SHOT_SYS.index("ONE-SHOT EXAMPLE")
+        example_start = SOLUTION_PROMPT_1_SHOT_SYS.rindex("\n=", 0, example_start) + 1
+        output_label = SOLUTION_PROMPT_1_SHOT_SYS.index("Correct Example Output:", example_start)
+        answer_start = SOLUTION_PROMPT_1_SHOT_SYS.index("<answer>", output_label)
         messages = [
-            {"role": "system", "content": SOLUTION_PROMPT_1_SHOT_SYS},
+            {"role": "system", "content": SOLUTION_PROMPT_1_SHOT_SYS[:example_start]},
+            {"role": "user", "content": SOLUTION_PROMPT_1_SHOT_SYS[example_start:answer_start]},
+            {"role": "assistant", "content": SOLUTION_PROMPT_1_SHOT_SYS[answer_start:]},
             {"role": "user", "content": user_prompt},
         ]
         data = {
@@ -388,9 +394,9 @@ def make_map_fn_1_shot(split, data_source):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--data_path', default='/export/alt-insight/HF_cache/ZebraLogic/', help='Path to json file')
+    parser.add_argument('--data_path', default='/Users/asif/Desktop/Codes_QCRI/HF_cache/ZebraLogic/', help='Path to json file')
     parser.add_argument('--data_setting', default='mlxl_train_mlxl_test', help='Path to json file')
-    parser.add_argument('--output_dir', default='/export/alt-insight/HF_cache/ZebraPuzzle_to_guru_parsed_v6a_llama_MLXL', help='Directory to save processed data')
+    parser.add_argument('--output_dir', default='/Users/asif/Desktop/Codes_QCRI/HF_cache/ZebraPuzzle_to_guru_parsed_v6a_llama_MLXL', help='Directory to save processed data')
     parser.add_argument('--hdfs_dir', default=None, help='HDFS directory (optional)')
     parser.add_argument('--train_size', type=float, default=0.3, help='Proportion of data for train set')
     parser.add_argument('--test_size', type=float, default=0.7, help='Proportion of data for test set')

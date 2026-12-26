@@ -854,6 +854,12 @@ class RayPPOTrainer:
 
             # Store original inputs
             input_ids = test_batch.batch["input_ids"]
+            # Log one unpadded validation prompt before the normal decoded logs strip special tokens.
+            if not getattr(self, "_logged_llama_prompt", False):
+                prompt_ids = test_batch.non_tensor_batch["raw_prompt_ids"][0]
+                rendered = self.tokenizer.decode(prompt_ids, skip_special_tokens=False)
+                print(f"[Llama rendered prompt]\n{rendered}\n[End Llama rendered prompt]", flush=True)
+                self._logged_llama_prompt = True
             # TODO: Can we keep special tokens except for padding tokens?
             input_texts = [self.tokenizer.decode(ids, skip_special_tokens=True) for ids in input_ids]
             sample_inputs.extend(input_texts)
