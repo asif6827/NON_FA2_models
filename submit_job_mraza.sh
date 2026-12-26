@@ -184,9 +184,7 @@ release_jobs() { manage_pending_jobs release "$@"; }
 # release_jobs 123456 123457 123458
 
 
-scontrol hold 525686
-scontrol hold 527661
-scontrol hold 527662
-scancel 525685
+hold_jobs 525686 527661 527662
+cancel_running_job 525685
 
 echo "All commands safely executed"
