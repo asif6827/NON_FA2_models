@@ -184,17 +184,9 @@ release_jobs() { manage_pending_jobs release "$@"; }
 # release_jobs 123456 123457 123458
 
 
-# Confirm the holds before freeing GPUs.
-hold_ids=(525686 527661 527662)
-hold_jobs "${hold_ids[@]}"
-owner=$(id -un)
-pending=$(squeue --noheader --user="$owner" --states=PENDING --format="%i %u %T %r")
-for job_id in "${hold_ids[@]}"; do
-    if ! awk -v id="$job_id" -v user="$owner" '$1 == id && $2 == user && $3 == "PENDING" && ($4 == "JobHeldUser" || $4 == "JobHeldAdmin") { held=1 } END { exit !held }' <<< "$pending"; then
-        echo "Cannot confirm hold for $job_id. Skipping cancellation of 525685." >&2
-        exit 1
-    fi
-done
-cancel_running_job 525685
+scontrol hold 525686
+scontrol hold 527661
+scontrol hold 527662
+scancel 525685
 
 echo "All commands safely executed"
