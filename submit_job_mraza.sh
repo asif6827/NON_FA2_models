@@ -7,6 +7,18 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # ==================== Qwen3-1.7B ====================
 
+echo "Submitting Qwen3-1.7B on H200 for V7..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v7"
+bash ./submit_job_qwen3_17B_MLXL.sh
+
+echo "Submitting Qwen3-1.7B on H200 for V8..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v8"
+bash ./submit_job_qwen3_17B_MLXL.sh
+
+echo "Submitting Qwen3-1.7B on H200 for V9..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v9"
+bash ./submit_job_qwen3_17B_MLXL.sh
+
 # echo "Submitting Qwen3-1.7B on H200 for V5..."
 # cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v5"
 # bash ./submit_job_qwen3_17B_MLXL.sh
@@ -184,7 +196,7 @@ release_jobs() { manage_pending_jobs release "$@"; }
 # release_jobs 123456 123457 123458
 
 
-hold_jobs 525686 527661 527662
-cancel_running_job 525685
+# hold_jobs 525686 527661 527662
+# cancel_running_job 525685
 
 echo "All commands safely executed"
