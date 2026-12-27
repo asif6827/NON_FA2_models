@@ -183,6 +183,7 @@ hold_or_cancel_jobs() {
 # ==================== Cancel submitted jobs ====================
 # cancel_running_job 123456 123457 123458
 # cancel_running_job 520835
+cancel_running_job 528751
 
 
 # ==================== Hold pending jobs ====================
