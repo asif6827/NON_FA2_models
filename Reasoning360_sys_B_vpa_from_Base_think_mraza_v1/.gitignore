@@ -175,3 +175,8 @@ Prompts_Z3_testing
 !/submit_job_qwen3_06B_MLXL.sh
 !/submit_job_qwen3_06B_MLXL_test.sh
 !/submit_job_qwen3_06B_MLXL_test_A100.sh
+
+# Qwen3-4B submission scripts
+!/submit_job_qwen3_4B_MLXL_test_A100.sh
+!/submit_job_qwen3_4B_MLXL.sh
+!/submit_job_qwen3_4B_MLXL_test.sh

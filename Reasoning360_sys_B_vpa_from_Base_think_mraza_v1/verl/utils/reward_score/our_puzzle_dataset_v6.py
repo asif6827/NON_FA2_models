@@ -1152,7 +1152,7 @@ def compute_score(
         
         
         else:
-            reward = 0.0
+            reward = float(os.getenv("SPRING_FALLBACK_REWARD", "0.0"))
 
 
 

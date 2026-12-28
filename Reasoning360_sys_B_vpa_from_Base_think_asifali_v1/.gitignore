@@ -179,3 +179,8 @@ Prompts_Z3_testing
 # Include both 1.7B test launchers in deployments
 !/submit_job_qwen3_17B_MLXL_test.sh
 !/submit_job_qwen3_17B_MLXL_test_A100.sh
+
+# Qwen3-4B submission scripts
+!/submit_job_qwen3_4B_MLXL_test_A100.sh
+!/submit_job_qwen3_4B_MLXL.sh
+!/submit_job_qwen3_4B_MLXL_test.sh

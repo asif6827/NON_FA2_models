@@ -141,6 +141,7 @@ export SWITCH_EPOCH=${SWITCH_EPOCH}
 #BASE_MODEL=/export/alt-insight/HF_cache/Qwen2.5-1.5B-Instruct
 BASE_MODEL=/export/alt-insight/HF_cache/Qwen3-1.7B
 export SPRING_FALLBACK_REWARD=0.0
+export SPRING_REQUIRE_NOVEL_STEP=0
 MODEL_NAME=$(basename "$BASE_MODEL" | tr -s ' ' '_' | tr -d -c '[:alnum:]_')
 MODEL_NAME=$(echo "$MODEL_NAME" | tr '[:upper:]' '[:lower:]')
 
