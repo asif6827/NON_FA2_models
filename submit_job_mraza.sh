@@ -7,9 +7,9 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # ==================== Qwen3-1.7B ====================
 
-# echo "Submitting Qwen3-1.7B SPRING without chat template on H200..."
-# cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_w_o_template_mraza"
-# bash ./submit_job_qwen3-1.7B_MLXL_H200.sh
+echo "Submitting Qwen3-1.7B SPRING without chat template on H200..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_w_o_template_mraza"
+bash ./submit_job_qwen3-1.7B_MLXL_H200.sh
 
 echo "Submitting Qwen3-1.7B from base V1 without chat template on H200..."
 cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1"
