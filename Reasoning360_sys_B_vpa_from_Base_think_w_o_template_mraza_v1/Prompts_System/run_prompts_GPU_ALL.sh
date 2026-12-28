@@ -5,8 +5,8 @@
 #SBATCH --gres gpu:4 #number of gpus needed, default is 1
 #SBATCH -c 30  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
-#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/all_logs/%j-%x.out
-#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/all_logs/%j-%x.err
+#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/all_logs/%j-%x.out
+#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/all_logs/%j-%x.err
 #SBATCH --mail-user=asif6827@gmail.com
 
 
@@ -31,7 +31,7 @@ export HF_DATASETS_CACHE="/export/alt-insight/HF_cache"
 export WANDB_API_KEY="64305b88cc27033d4132d6ce147ecce132e6955d"
 
 
-export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1:${PYTHONPATH:-}"
+export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1:${PYTHONPATH:-}"
 
 
 #N_SAMPLES=$1
@@ -52,7 +52,7 @@ export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from
 #python ./Prompts_System/prompt_iterate.py --n_samples ${N_SAMPLES} --data_ ${DATA} --max_attempts ${ATTEMPTS} --mode ${MODE} --limit -1 --model_path ${PATH}
 
 
-python ./Prompts_System/sft/extract_sft_data_short_answer.py --input_files '/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results/results_solution_small_n_20251212_100814_jobid_236791_limit__full.jsonl'
+python ./Prompts_System/sft/extract_sft_data_short_answer.py --input_files '/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results/results_solution_small_n_20251212_100814_jobid_236791_limit__full.jsonl'
 
 
-#python ./Prompts_System/sft/extract_sft_data.py --input_files '/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results/results_solution_small_n_20251212_100814_jobid_236791_limit__full.jsonl'
+#python ./Prompts_System/sft/extract_sft_data.py --input_files '/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results/results_solution_small_n_20251212_100814_jobid_236791_limit__full.jsonl'

@@ -5,8 +5,8 @@
 #SBATCH --gres gpu:1 #number of gpus needed, default is 1
 #SBATCH -c 30  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
-#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/all_logs/%j.out
-#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/all_logs/%j.err
+#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/all_logs/%j.out
+#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/all_logs/%j.err
 #SBATCH -A A100
 #SBATCH -q a100_qos
 #SBATCH --mail-user=asif6827@gmail.com
@@ -35,7 +35,7 @@ export HF_DATASETS_CACHE="/export/alt-insight/HF_cache"
 export WANDB_API_KEY="64305b88cc27033d4132d6ce147ecce132e6955d"
 
 
-export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1:${PYTHONPATH:-}"
+export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1:${PYTHONPATH:-}"
 
 
 

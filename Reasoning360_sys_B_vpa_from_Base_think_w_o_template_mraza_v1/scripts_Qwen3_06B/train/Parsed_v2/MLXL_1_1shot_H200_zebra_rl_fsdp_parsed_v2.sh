@@ -1,13 +1,13 @@
 #!/bin/bash -l
 
-#SBATCH -J MLXL-B-vpa-H200-Qwen3-0.6B-from-base-think-mraza-v1
+#SBATCH -J MLXL-B-vpa-H200-Qwen3-0.6B-from-base-think-raw-mraza-v1
 #SBATCH -p gpu-H200 # queue used
 #SBATCH --exclude=crirdchpxd005
 #SBATCH --gres gpu:4 #number of gpus needed, default is 1
 #SBATCH -c 128  #number of CPUs needed, default is 1
 #SBATCH --mem 256GB #amount of memory needed, default
-#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/all_logs/%j-%x.out
-#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/all_logs/%j-%x.err
+#SBATCH --output=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/all_logs/%j-%x.out
+#SBATCH --error=/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/all_logs/%j-%x.err
 #SBATCH -A H200
 #SBATCH -q h200_qos
 #SBATCH --mail-user=asif6827@gmail.com
@@ -82,7 +82,7 @@ ACC_W=$ACC_W, Z3_W=$Z3_W, EPOCH_SWITCH=$SWITCH_EPOCH SYSTEM_NAME=$SYSTEM_NAME EV
 
 # ===============================================================
 #SYSTEM_NAME="Reasoning360_sys_B_v2"
-export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1:${PYTHONPATH:-}"
+export PYTHONPATH="/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1:${PYTHONPATH:-}"
 echo "Python Path = ${PYTHONPATH}"
 
 
@@ -92,7 +92,7 @@ NUM_GPUS=4 # Set the number of GPUs to use on this node
 gpu_memory_utilization=0.8
 # --- Resuming & Logging ---
 RESUME_CKPT_DIR_NAME=""  # Fill in the W&B experiment name to resume from, otherwise leave empty to start from scratch
-WANDB_PROJECT="Sys_B_vpa_v1_Qwen3_0.6B_MLXL_1_1shot_H200" # Your wandb project name
+WANDB_PROJECT="Sys_B_vpa_v1_raw_Qwen3_0.6B_MLXL_1_1shot_H200" # Your wandb project name
 
 # --- External Services ---
 export STEM_LLM_JUDGE_URL="<STEM_LLM_JUDGE_URL>"  # Optional: Fill in the llm-as-judge hosted URL for 'STEM' domain evaluation
@@ -142,7 +142,7 @@ export SWITCH_EPOCH=${SWITCH_EPOCH}
 
 # =================== Model ===================
 MODEL_NAME=Qwen3-0.6B
-cd "/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1" || exit 1
+cd "/export/home/mraza/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1" || exit 1
 BASE_MODEL="$HF_HOME/$MODEL_NAME"
 
 export TASK1_LOG_DIR="/export/alt-insight/NON_FA2_models/${SYSTEM_NAME}/evaluation_results/${EVAL_PATH}/${MODEL_NAME}/jobid_${SLURM_JOB_ID}/task1"

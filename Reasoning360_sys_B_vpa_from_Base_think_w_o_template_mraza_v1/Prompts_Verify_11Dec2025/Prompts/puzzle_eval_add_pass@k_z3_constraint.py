@@ -1027,7 +1027,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model_path", type=str, default='/export/alt-insight/HF_cache/Qwen2.5-7B-Instruct', help="LLM")
     parser.add_argument("--data_",  type=str, default="small", help="(.json, .jsonl or .parquet)")
-    parser.add_argument("--output_dir", type=str, default="/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results", help="output directory")
+    parser.add_argument("--output_dir", type=str, default="/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results", help="output directory")
 
     parser.add_argument("--n_samples", type=int, default=4, help="Number of samples per prompt (default 4 for zebra_puzzle)")
     parser.add_argument("--temperature", type=float, default=0.7)

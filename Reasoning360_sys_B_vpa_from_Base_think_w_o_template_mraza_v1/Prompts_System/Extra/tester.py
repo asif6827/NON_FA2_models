@@ -27,7 +27,7 @@ def parse_args() -> argparse.Namespace:
     # Model and data configuration
     parser.add_argument("--model_path", type=str, default='/export/alt-insight/HF_cache/Qwen2.5-7B-Instruct', help="LLM")
     parser.add_argument("--data_", type=str, default="small", help="(.json, .jsonl or .parquet)")
-    parser.add_argument("--output_dir", type=str, default="/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results", help="output directory")
+    parser.add_argument("--output_dir", type=str, default="/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results", help="output directory")
 
     # Verification mode selection
     parser.add_argument("--mode", type=str, choices=["solution", "constraint"], default="solution", help=" solution or constraint")
@@ -53,7 +53,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    fname = "/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results/results_solution_small_n_20251211_235354_jobid_236769_limit__5.jsonl"
+    fname = "/export/alt-insight/NON_FA2_models/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1/Prompts_Results/ZebraPuzzle_1000_main_results/results_solution_small_n_20251211_235354_jobid_236769_limit__5.jsonl"
     all_results = [json.loads(line) for line in open(fname)]
 
     n_samples = 1
