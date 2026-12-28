@@ -7,9 +7,9 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # ==================== Qwen3-1.7B ====================
 
-echo "Submitting Qwen3-1.7B SPRING without chat template on H200..."
-cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_w_o_template_mraza"
-bash ./submit_job_qwen3-1.7B_MLXL_H200.sh
+# echo "Submitting Qwen3-1.7B SPRING without chat template on H200..."
+# cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_w_o_template_mraza"
+# bash ./submit_job_qwen3-1.7B_MLXL_H200.sh
 
 echo "Submitting Qwen3-1.7B from base V1 without chat template on H200..."
 cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1"
@@ -208,7 +208,7 @@ release_jobs() { manage_pending_jobs release "$@"; }
 # hold_jobs 525686 527661 527662
 # cancel_running_job 525685
 
-hold_jobs 531335 531336
+hold_jobs 531335 531336 532925 532927 532929
 cancel_running_job 531334
 
 echo "All commands safely executed"
