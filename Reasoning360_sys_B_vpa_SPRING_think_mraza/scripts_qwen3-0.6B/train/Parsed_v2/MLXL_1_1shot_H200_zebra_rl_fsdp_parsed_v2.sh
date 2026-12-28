@@ -143,6 +143,7 @@ export SWITCH_EPOCH=${SWITCH_EPOCH}
 #BASE_MODEL=/export/alt-insight/HF_cache/Qwen2.5-7B-Instruct
 #BASE_MODEL=/export/alt-insight/HF_cache/Qwen2.5-1.5B-Instruct
 BASE_MODEL=/export/alt-insight/HF_cache/Qwen3-0.6B
+export SPRING_FALLBACK_REWARD=0.0
 if [[ ! -r "$BASE_MODEL/config.json" ]]; then
     echo "Missing model config at $BASE_MODEL/config.json" >&2
     exit 1
