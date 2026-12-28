@@ -1,6 +1,6 @@
 #!/bin/bash -l
 
-#SBATCH -J MLXL-H200-Qwen3-1.7B-SPRING-think-raw
+#SBATCH -J MLXL-B-v29-H200-Qwen3-1.7B-SPRING-think-PA-raw #job name
 #SBATCH -p gpu-H200 # queue used
 #SBATCH --exclude=crirdchpxd001,crirdchpxd003,crirdchpxd005
 #SBATCH --gres gpu:4 #number of gpus needed, default is 1
@@ -268,7 +268,8 @@ python -m recipe.dapo.main_dapo \
     algorithm.filter_groups.max_num_gen_batches=${max_num_gen_batches} \
     data.train_files="$train_files" \
     data.val_files="$test_files" \
-    +data.use_raw_prompt=true \
+    +data.apply_chat_template=false \
+    +data.qwen3_enable_thinking=true \
     data.filter_overlong_prompts=true \
     data.prompt_key=prompt \
     data.truncation='right' \

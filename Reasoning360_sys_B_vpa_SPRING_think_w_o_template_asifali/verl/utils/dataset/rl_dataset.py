@@ -97,7 +97,8 @@ class RLHFDataset(Dataset):
         filter_overlong_prompts=False,
         config=None,
     ):
-        self.use_raw_prompt = config is not None and config.get("use_raw_prompt", False)
+        self.use_raw_prompt = config is not None and not config.get("apply_chat_template", True)
+        self.qwen3_enable_thinking = config.get("qwen3_enable_thinking") if config is not None else None
         self.config = config
         # Prioritize config if provided
         if config is not None:
@@ -167,6 +168,13 @@ class RLHFDataset(Dataset):
             raise TypeError("Expected raw prompt text or a message with string content")
         return messages
 
+    def _render_qwen3_prompt(self, messages):
+        if isinstance(messages, np.ndarray):
+            messages = messages.tolist()
+        return self.tokenizer.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True, enable_thinking=self.qwen3_enable_thinking
+        )
+
     def _read_files_and_tokenize(self):
         dataframes = []
         for parquet_file in self.parquet_files:
@@ -186,23 +194,34 @@ class RLHFDataset(Dataset):
 
         print(self.dataframe.head())
 
+        # Safely check if apply_chat_template exists in dataframe
+        # NOTE: added by Reasoning360
         if self.use_raw_prompt:
             self.dataframe["apply_chat_template"] = False
         elif "apply_chat_template" not in self.dataframe:
-            self.dataframe["apply_chat_template"] = True
+            print("Warning: apply_chat_template column not found in dataframe. Defaulting to True.")
+            self.dataframe["apply_chat_template"] = [True] * len(self.dataframe)
 
+        # filter out too long prompts
         if self.filter_overlong_prompts:
-            def fits_prompt_budget(doc):
-                messages = doc[self.prompt_key]
-                if self.use_raw_prompt:
-                    ids = self.tokenizer.encode(self._raw_prompt_text(messages), add_special_tokens=False)
-                elif doc["apply_chat_template"]:
-                    ids = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True)
-                else:
-                    ids = self.tokenizer.encode(doc["raw_prompt"])
-                return len(ids) <= self.max_prompt_length
+            tokenizer = self.tokenizer
+            prompt_key = self.prompt_key
+            self.dataframe = self.dataframe[
+                self.dataframe.apply(
+                    lambda doc: len(
+                        tokenizer.encode(self._raw_prompt_text(doc[prompt_key]), add_special_tokens=False)
+                        if self.use_raw_prompt
+                        else tokenizer.encode(self._render_qwen3_prompt(doc[prompt_key]), add_special_tokens=False)
+                        if self.qwen3_enable_thinking is not None
+                        else tokenizer.apply_chat_template(doc[prompt_key], add_generation_prompt=True)
+                        if doc["apply_chat_template"]
+                        else tokenizer.encode(doc["raw_prompt"])
+                    )
+                    <= self.max_prompt_length,
+                    axis=1,
+                )
+            ]
 
-            self.dataframe = self.dataframe[self.dataframe.apply(fits_prompt_budget, axis=1)]
             print(f"filter dataset len: {len(self.dataframe)}")
 
     def resume_dataset_state(self):
@@ -239,10 +258,12 @@ class RLHFDataset(Dataset):
             chat = [chat]
 
         if self.use_raw_prompt:
-            prompt_text = self._raw_prompt_text(chat)
+            prompt_with_chat_template = self._raw_prompt_text(chat)
+        elif self.qwen3_enable_thinking is not None:
+            prompt_with_chat_template = self._render_qwen3_prompt(chat)
         elif not isinstance(chat[0], dict):
 
-            prompt_text = (
+            prompt_with_chat_template = (
                 self.tokenizer.apply_chat_template(chat, add_generation_prompt=False, tokenize=False)
                 if row_dict["apply_chat_template"]
                 else str(chat)  
@@ -253,19 +274,19 @@ class RLHFDataset(Dataset):
             if isinstance(content, np.str_):
                 content = str(content)
             
-            prompt_text = (
+            prompt_with_chat_template = (
                 self.tokenizer.apply_chat_template(chat, add_generation_prompt=False, tokenize=False)
                 if row_dict["apply_chat_template"]
                 else content
             )
         if os.environ.get("DEBUG_CODE", "0").lower() in ("1", "true", "yes"):
-            print(f"DEBUG-MODE: MODEL INPUT = {prompt_text}\n\n")
+            print(f"DEBUG-MODE: PROMPT WITH CHAT-TEMPLETE = {prompt_with_chat_template}\n\n")
 
         
 
         is_multi_modal = self.image_key in row_dict
         if is_multi_modal:  # expand image token
-            raw_prompt = prompt_text.replace("<image>", "<|vision_start|><|image_pad|><|vision_end|>")
+            raw_prompt = prompt_with_chat_template.replace("<image>", "<|vision_start|><|image_pad|><|vision_end|>")
             row_dict["multi_modal_data"] = {"image": [process_image(image) for image in row_dict.pop(self.image_key)]}
             image_inputs = self.processor.image_processor(row_dict["multi_modal_data"]["image"], return_tensors="pt")
             image_grid_thw = image_inputs["image_grid_thw"]
@@ -274,8 +295,8 @@ class RLHFDataset(Dataset):
             if image_grid_thw is not None:
                 merge_length = self.processor.image_processor.merge_size**2
                 index = 0
-                while "<image>" in prompt_text:
-                    prompt_text = prompt_text.replace(
+                while "<image>" in prompt_with_chat_template:
+                    prompt_with_chat_template = prompt_with_chat_template.replace(
                         "<image>",
                         "<|vision_start|>"
                         + "<|placeholder|>" * (image_grid_thw[index].prod() // merge_length)
@@ -284,14 +305,14 @@ class RLHFDataset(Dataset):
                     )
                     index += 1
 
-                prompt_text = prompt_text.replace(
+                prompt_with_chat_template = prompt_with_chat_template.replace(
                     "<|placeholder|>", self.processor.image_token
                 )
         else:
-            raw_prompt = prompt_text
+            raw_prompt = prompt_with_chat_template
 
         input_ids, attention_mask = verl_F.tokenize_and_postprocess_data(
-            prompt=prompt_text,
+            prompt=prompt_with_chat_template,
             tokenizer=self.tokenizer,
             max_length=self.max_prompt_length,
             pad_token_id=self.tokenizer.pad_token_id,
