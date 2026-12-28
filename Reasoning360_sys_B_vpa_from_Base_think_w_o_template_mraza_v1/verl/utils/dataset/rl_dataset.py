@@ -158,12 +158,12 @@ class RLHFDataset(Dataset):
         elif not isinstance(chat, list):
             chat = [chat]
         thinking = self.config.get("qwen3_enable_thinking") if self.config is not None else None
-        if use_template or thinking is not None:
+        if use_template:
             options = {"enable_thinking": thinking} if thinking is not None else {}
             return self.tokenizer.apply_chat_template(chat, tokenize=False, add_generation_prompt=True, **options)
         if isinstance(chat[0], dict):
             return str(chat[0]["content"])
-        return str(chat)
+        return str(chat[0]) if len(chat) == 1 else str(chat)
 
     def _read_files_and_tokenize(self):
         dataframes = []
@@ -186,7 +186,9 @@ class RLHFDataset(Dataset):
 
         # Safely check if apply_chat_template exists in dataframe
         # NOTE: added by Reasoning360
-        if "apply_chat_template" not in self.dataframe:
+        if self.config is not None and self.config.get("apply_chat_template") is False:
+            self.dataframe["apply_chat_template"] = False
+        elif "apply_chat_template" not in self.dataframe:
             print("Warning: apply_chat_template column not found in dataframe. Defaulting to True.")
             self.dataframe["apply_chat_template"] = [True] * len(self.dataframe)
 

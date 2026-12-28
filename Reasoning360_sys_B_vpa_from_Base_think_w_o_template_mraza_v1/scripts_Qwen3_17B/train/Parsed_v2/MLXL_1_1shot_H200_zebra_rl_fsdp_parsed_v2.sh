@@ -266,6 +266,7 @@ python -m recipe.dapo.main_dapo \
     algorithm.filter_groups.max_num_gen_batches=${max_num_gen_batches} \
     data.train_files="$train_files" \
     data.val_files="$test_files" \
+    +data.apply_chat_template=false \
     +data.qwen3_enable_thinking=true \
     data.prompt_key=prompt \
     data.truncation='right' \
