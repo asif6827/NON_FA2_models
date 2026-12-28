@@ -5,6 +5,16 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # Uncomment the echo, cd and bash lines for each job to submit.
 
+# ==================== Qwen3-4B-Thinking-2507 ====================
+
+echo "Submitting Qwen3-4B Thinking SPRING on H200..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_mraza"
+bash ./submit_job_qwen3-4B_MLXL_H200.sh
+
+echo "Submitting Qwen3-4B Thinking From Base V1 on H200..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1"
+bash ./submit_job_qwen3_4B_MLXL.sh
+
 # ==================== Qwen3-1.7B ====================
 
 echo "Submitting Qwen3-1.7B SPRING without chat template on H200..."
