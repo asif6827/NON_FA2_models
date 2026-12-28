@@ -278,9 +278,10 @@ class AsyncMultiProcessRewardManager:
             # Fallback to zeros if computation fails
             results = [None] * len(solutions)
 
+        candidate_metrics = []
         # Process results
         for i, (result, data_source, response_str, ground_truth, valid_response_length) in enumerate(
-            zip(results, data_sources, response_strs, ground_truths, valid_response_lengths, strict=False)
+            zip(results, data_sources, response_strs, ground_truths, valid_response_lengths, strict=True)
         ):
             score = 0.0
             if result is None:
@@ -291,12 +292,8 @@ class AsyncMultiProcessRewardManager:
                     # Hack to avoid some rewards don't return a dict
                     result = {"score": result, "acc": result}
 
+            candidate_metrics.append(dict(result))
             score = result["score"]
-            # Store the information including original reward
-            for key, value in result.items():
-                # print(f"[DEBUG] in reward_extra_info, key: {key}, value: {value}")
-                reward_extra_info[key].append(value)
-
             reward = score
 
             if self.overlong_buffer_cfg is not None and self.overlong_buffer_cfg.enable:
@@ -330,6 +327,16 @@ class AsyncMultiProcessRewardManager:
                         print(f"[{key}]", value)
                 else:
                     print("[score]", score)
+
+        # A timeout returns only score and acc. Build each metric in response
+        # order so a missing value never shifts subsequent candidates.
+        metric_keys = dict.fromkeys(key for row in candidate_metrics for key in row)
+        for key in metric_keys:
+            reward_extra_info[key] = [row.get(key, 0.0) for row in candidate_metrics]
+
+        for key, values in reward_extra_info.items():
+            if len(values) != len(response_strs):
+                raise ValueError(f"Reward metric {key}: {len(values)} values for {len(response_strs)} responses")
 
         # print(f"[DEBUG] Final reward_tensor shape: {reward_tensor.shape}")
         # print(f"[DEBUG] Non-zero elements in reward_tensor: {(reward_tensor != 0).sum().item()}")
