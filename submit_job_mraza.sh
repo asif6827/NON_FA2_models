@@ -208,7 +208,7 @@ hold_or_cancel_jobs() {
 hold_jobs() { manage_pending_jobs hold "$@"; }
 # hold_jobs 123456 123457 123458
 # hold_jobs 518664 520836
-
+hold_jobs 533060 533062
 
 # ==================== Release user-held jobs ====================
 release_jobs() { manage_pending_jobs release "$@"; }
@@ -220,6 +220,6 @@ release_jobs() { manage_pending_jobs release "$@"; }
 
 # hold_jobs 531335 531336 532925 532927 532929
 # cancel_running_job 531334
-cancel_running_job 518662
+# cancel_running_job 518662
 
 echo "All commands safely executed"
