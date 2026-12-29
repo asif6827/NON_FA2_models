@@ -7,23 +7,23 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # ==================== Qwen3-4B-Thinking-2507 ====================
 
-echo "Submitting Qwen3-4B Thinking SPRING on H200..."
-cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_mraza"
-bash ./submit_job_qwen3-4B_MLXL_H200.sh
+# echo "Submitting Qwen3-4B Thinking SPRING on H200..."
+# cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_mraza"
+# bash ./submit_job_qwen3-4B_MLXL_H200.sh
 
-echo "Submitting Qwen3-4B Thinking From Base V1 on H200..."
-cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1"
-bash ./submit_job_qwen3_4B_MLXL.sh
+# echo "Submitting Qwen3-4B Thinking From Base V1 on H200..."
+# cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1"
+# bash ./submit_job_qwen3_4B_MLXL.sh
 
 # ==================== Qwen3-1.7B ====================
 
-echo "Submitting Qwen3-1.7B SPRING without chat template on H200..."
-cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_w_o_template_mraza"
-bash ./submit_job_qwen3-1.7B_MLXL_H200.sh
+# echo "Submitting Qwen3-1.7B SPRING without chat template on H200..."
+# cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_w_o_template_mraza"
+# bash ./submit_job_qwen3-1.7B_MLXL_H200.sh
 
-echo "Submitting Qwen3-1.7B from base V1 without chat template on H200..."
-cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1"
-bash ./submit_job_qwen3_17B_MLXL.sh
+# echo "Submitting Qwen3-1.7B from base V1 without chat template on H200..."
+# cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_think_w_o_template_mraza_v1"
+# bash ./submit_job_qwen3_17B_MLXL.sh
 
 # echo "Submitting Qwen3-1.7B on H200 for V7..."
 # cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Chkpt_think_mraza_v7"
@@ -218,7 +218,8 @@ release_jobs() { manage_pending_jobs release "$@"; }
 # hold_jobs 525686 527661 527662
 # cancel_running_job 525685
 
-hold_jobs 531335 531336 532925 532927 532929
-cancel_running_job 531334
+# hold_jobs 531335 531336 532925 532927 532929
+# cancel_running_job 531334
+cancel_running_job 518662
 
 echo "All commands safely executed"
