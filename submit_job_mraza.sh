@@ -7,9 +7,13 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # ==================== Qwen3-4B-Thinking-2507 ====================
 
-# echo "Submitting Qwen3-4B Thinking SPRING on H200..."
-# cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_mraza"
-# bash ./submit_job_qwen3-4B_MLXL_H200.sh
+echo "Submitting Qwen3-4B Thinking SPRING on H200..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_mraza"
+bash ./submit_job_qwen3-4B_MLXL_H200.sh
+
+echo "Submitting Qwen3-4B Thinking SPRING without chat template on H200..."
+cd "$BASE_DIR/Reasoning360_sys_B_vpa_SPRING_think_w_o_template_mraza"
+bash ./submit_job_qwen3-4B_MLXL_H200.sh
 
 # echo "Submitting Qwen3-4B Thinking From Base V1 on H200..."
 # cd "$BASE_DIR/Reasoning360_sys_B_vpa_from_Base_think_mraza_v1"
@@ -208,7 +212,7 @@ hold_or_cancel_jobs() {
 hold_jobs() { manage_pending_jobs hold "$@"; }
 # hold_jobs 123456 123457 123458
 # hold_jobs 518664 520836
-hold_jobs 533060 533062
+# hold_jobs 533060 533062
 
 # ==================== Release user-held jobs ====================
 release_jobs() { manage_pending_jobs release "$@"; }
